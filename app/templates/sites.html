@@ -19,6 +19,7 @@
       <tr>
         <td><a class="link" href="{{ url_for('main.site_edit', site_id=s.id) }}">{{ s.name }}</a>
           {% if s.e2ee_public_key and not s.e2ee_key_ack %}<span class="badge badge-warn" title="The private key for this site hasn't been confirmed saved — open the site to resolve.">{{ icon('alert') }} save key</span>{% endif %}
+          {% if s.e2ee_public_key and not s.e2ee_post_quantum %}<span class="badge badge-warn" title="This site's encryption key is X25519 only, not post-quantum. Open the site for how to rotate it.">{{ icon('alert') }} older key</span>{% endif %}
         </td>
         <td><code class="muted">{{ s.api_key_prefix }}…</code></td>
         <td>{{ s.backups | length }} · {{ s.total_bytes | fmt_bytes }}</td>

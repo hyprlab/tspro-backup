@@ -159,6 +159,29 @@ image tag in `docker-compose.yml` to one such as `1.3.2`; once betas are
 published, `beta` follows them. See
 [RELEASING.md](RELEASING.md#channels-and-cadence).
 
+### Moving a site to a post-quantum key
+
+Keypairs created from 1.4 on combine X25519 with ML-KEM-1024. A site
+created earlier keeps its X25519-only key, and keeps working, until you
+rotate it. The console marks such a site **older key**. To move it:
+
+1. Update TS Pro on that portal to 3.15 or newer. An older TS Pro cannot
+   use the new key: its backups stop, with a message saying to update.
+2. In the console, open the site and press **Rotate encryption keypair**.
+   Save the new private key. Keep the old private key too.
+3. In TS Pro, open the backup target and press **Test connection**, so it
+   adopts the new key. Check the fingerprint matches the console's.
+4. Run a backup.
+
+Backups stored before the rotation are unchanged. They open only with the
+old private key, and remain X25519-only: this server holds no private key,
+so it cannot re-encrypt them. They leave as retention removes them, or you
+can delete them once a new backup is stored. A remote restore works only
+for backups made under the site's current key; to restore an older one,
+download it and import it in TS Pro with the old private key.
+
+A site created on 1.4 or later needs TS Pro 3.15 or newer from the start.
+
 > **Upgrading to 1.1.0** has three one-time effects: existing console
 > sessions are signed out; an admin still on the `admin` password is sent
 > through a forced password change; and a site with end-to-end encryption

@@ -64,12 +64,18 @@ def ingest(site, scope, src_temp_path, original_name, note=None):
     settings = Setting.get()
 
     # Detect the client-side envelope by STRUCTURE (not just an 8-byte magic):
-    # a well-formed TSPEPK01 public-key envelope, or a TSPENC01 passphrase one.
+    # a well-formed public-key envelope (TSPEPK02, or the legacy TSPEPK01),
+    # or a TSPENC01 passphrase one.
     is_e2ee_envelope = pubkey.file_is_well_formed_envelope(src_temp_path)
     client_encrypted = is_e2ee_envelope or restenc.file_is_well_formed(src_temp_path)
-    # Record which site key a TSPEPK01 upload targets, so a later rotation
-    # doesn't leave the operator guessing which private key restores it.
-    e2ee_fp = site.e2ee_fingerprint if (is_e2ee_envelope and site.e2ee_public_key) else None
+    # Record which site key a public-key upload targets, so a later rotation
+    # doesn't leave the operator guessing which private key restores it. Only
+    # when the envelope fits the site's key: with E2EE optional, an envelope
+    # of the other generation was not made for it.
+    e2ee_fp = (site.e2ee_fingerprint
+               if (is_e2ee_envelope and site.e2ee_public_key
+                   and pubkey.envelope_problem(src_temp_path, site.e2ee_public_key) is None)
+               else None)
 
     # Hash + size in one pass over the source.
     h = hashlib.sha256()

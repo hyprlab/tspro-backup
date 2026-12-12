@@ -37,19 +37,19 @@ def test_create_site_reveals_once_and_cookie_is_clean(app, logged_in):
     # The cookie set during the redirect must not contain secret material.
     for payload in _session_cookie_payloads(logged_in):
         assert "tspb_" not in payload
-        assert "tspsk_" not in payload
+        assert "tspsk2_" not in payload
 
     # First view: both secrets shown.
     page = logged_in.get("/sites")
     html = page.get_data(as_text=True)
     key = re.search(r"tspb_[A-Za-z0-9_\-]+", html)
-    priv = re.search(r"tspsk_[A-Za-z0-9_\-]+", html)
+    priv = re.search(r"tspsk2_[A-Za-z0-9_\-]+", html)
     assert key and priv
 
     # Second view: gone for good.
     html2 = logged_in.get("/sites").get_data(as_text=True)
     assert key.group(0) not in html2
-    assert "tspsk_" not in html2
+    assert "tspsk2_" not in html2
 
     # And the server-side stash is empty.
     from app.models import OneTimeSecret

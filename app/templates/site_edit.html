@@ -3,6 +3,20 @@
 {% block page_title %}{{ site.name if site else 'New site' }}{% endblock %}
 {% block content %}
 
+{% if site and site.e2ee_public_key and not site.e2ee_post_quantum %}
+<div class="card e2ee-reminder">
+  <div class="card-head"><h2>{{ icon('alert') }} This site's encryption key is not post-quantum</h2></div>
+  <p class="muted">The key for <strong>{{ site.name }}</strong> was created before version 1.4 and rests on X25519 alone. Backups encrypted to it could be read by anyone who keeps a copy and later has a quantum computer able to break X25519. A new keypair adds ML-KEM-1024, so both would have to be broken. To move this site to one:</p>
+  <ol class="muted small">
+    <li>Update TS Pro on that portal to 3.15 or newer. An older TS Pro cannot use the new key and its backups would stop.</li>
+    <li>Press <strong>Rotate encryption keypair</strong> below and save the new private key. Keep the old private key too.</li>
+    <li>In TS Pro, open the backup target and press <strong>Test connection</strong> so it adopts the new key.</li>
+    <li>Run a backup.</li>
+  </ol>
+  <p class="muted small">Backups already stored here stay as they are: they open only with the old private key, and stay X25519-only until retention removes them or you delete them.</p>
+</div>
+{% endif %}
+
 {% if site and site.e2ee_public_key and not site.e2ee_key_ack %}
 <div class="card e2ee-reminder">
   <div class="card-head"><h2>{{ icon('alert') }} Save this site's private key</h2></div>
@@ -109,6 +123,7 @@
     <tr><th>Site ID</th><td><code class="conn-val">{{ site.id }}</code></td></tr>
     <tr><th>Encryption key</th><td>
       {% if site.e2ee_public_key %}<code class="conn-val copyable" role="button" tabindex="0" data-copy="{{ site.e2ee_fingerprint }}" data-tip="Click to copy" aria-label="Copy encryption fingerprint">{{ site.e2ee_fingerprint }}</code> <span class="muted small">(public-key fingerprint — confirm this matches in TS&nbsp;Pro)</span>
+        <br><span class="muted small">{{ 'Post-quantum: X25519 with ML-KEM-1024' if site.e2ee_post_quantum else 'X25519 only, not post-quantum: rotate the keypair (see above)' }}</span>
       {% else %}<span class="muted small">none — rotate to generate one</span>{% endif %}
     </td></tr>
   </table>
@@ -121,7 +136,7 @@
       <button class="btn btn-ghost" type="submit">{{ icon('refresh') }} Rotate API key</button>
     </form>
     <form method="post" action="{{ url_for('main.site_rotate_keypair', site_id=site.id) }}" class="inline-form"
-          onsubmit="return confirm('Rotate the encryption keypair? New backups use the new key. Keep the OLD private key to decrypt backups already stored here.')">
+          onsubmit="return confirm('Rotate the encryption keypair? New backups use the new key. Keep the OLD private key to decrypt backups already stored here. The portal must run TS Pro 3.15 or newer to use the new key.')">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn btn-ghost" type="submit">{{ icon('refresh') }} Rotate encryption keypair</button>
     </form>

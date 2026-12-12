@@ -14,7 +14,7 @@ backups. The API is stateless and has no CSRF check.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/ping` | Auth check and capabilities: scopes, retention, encryption at rest, `require_e2ee`, `e2ee_alg`, `e2ee_public_key`, `remote_restore`. |
+| `GET` | `/api/v1/ping` | Auth check and capabilities: scopes, retention, encryption at rest, `require_e2ee`, `e2ee_alg`, `e2ee_public_key`, `e2ee_post_quantum`, `remote_restore`. |
 | `POST` | `/api/v1/register` | The site publishes its public base URL (`callback_url`), a `restore_token` and `restore_enabled`, for remote restore. Idempotent. |
 | `POST` | `/api/v1/backups` | Single-shot upload: multipart `file`, `scope` (`full` or `frontend`), optional `note`. |
 | `POST` | `/api/v1/backups/chunk` | One part of a chunked upload: `upload_id` (a client UUID), `chunk_index`, `total_chunks`, `chunk`. |
@@ -28,9 +28,16 @@ Use the chunked pair for archives larger than a reverse proxy's request body
 limit. Uploads are checked against free disk space and any site quota before
 they are accepted.
 
-When the site requires end-to-end encryption and has a key, an upload that
-is not a `TSPEPK01` envelope is refused. See
-[ARCHITECTURE.md](ARCHITECTURE.md#encryption).
+When the site requires end-to-end encryption and has a key, an upload is
+refused unless it is an envelope of that key's kind: `TSPEPK02` for a
+current key, and addressed to that key, or `TSPEPK01` for a key issued
+before 1.4. See [ARCHITECTURE.md](ARCHITECTURE.md#encryption).
+
+`e2ee_alg` in `/ping` names the envelope the site's key calls for. A client
+that can produce `TSPEPK02` sends `X-TSPro-E2EE: TSPEPK01, TSPEPK02` on its
+requests; TS Pro does from 3.15. A client that sends no such header is taken
+to know only `TSPEPK01`, and `/ping` answers it `426` with the reason when
+the site's key is a current one.
 
 ## Example
 

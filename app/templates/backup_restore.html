@@ -40,7 +40,11 @@
     <tr><th>Created</th><td title="{{ backup.created_at | fmt_dt }}">{{ backup.created_at | ago }}</td></tr>
     <tr><th>Encryption key</th><td>
       {% if backup.e2ee_fingerprint %}<code class="conn-val">{{ backup.e2ee_fingerprint }}</code>
-        <span class="muted small">— the private key you paste below must match this fingerprint</span>
+        <span class="muted small">— the private key you paste below must match this fingerprint{% if not backup.e2ee_post_quantum %}. This is an older, X25519-only key: paste the <code>tspsk_</code> key saved before the keypair was rotated{% endif %}</span>
+        {% if site.e2ee_fingerprint and backup.e2ee_fingerprint != site.e2ee_fingerprint %}
+        <br><span class="badge badge-warn">{{ icon('alert') }} Not the site's current key</span>
+        <span class="muted small">The keypair was rotated after this backup was made, and the site accepts a remote restore only under the key it has on file now ({{ site.e2ee_fingerprint }}). To restore this one, download it and import it in TS&nbsp;Pro with the older private key.</span>
+        {% endif %}
       {% else %}<span class="muted small">not an E2EE envelope</span>{% endif %}
     </td></tr>
   </table>
@@ -52,7 +56,7 @@
     <label class="field">
       <span>Site private key <span class="req">*</span></span>
       <textarea name="private_key" rows="3" required autocomplete="off" spellcheck="false"
-                placeholder="tspsk_…"></textarea>
+                placeholder="{{ 'tspsk2_…' if backup.e2ee_post_quantum is not sameas false else 'tspsk_…' }}"></textarea>
       <span class="muted small">Shown once when the site's keypair was created. The site uses it to
         decrypt the archive and to confirm it matches the public key on file. It is sent to the site
         over the connection and never stored here.</span>

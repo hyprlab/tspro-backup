@@ -24,7 +24,7 @@ In `app/models.py`:
   encryption-at-rest switch and the default retention.
 - `Site`: one connected TS Pro portal. The API key is stored as a SHA-256
   hash plus a visible prefix. Per-site retention and encryption overrides,
-  the site's `e2ee_public_key` (`tsppk_...`), and the remote-restore
+  the site's `e2ee_public_key` (`tsppk2_...`), and the remote-restore
   pairing (callback URL, an encrypted restore token, the host an admin
   pinned or confirmed).
 - `Backup`: one stored archive. `scope` is `full` (the whole portal) or
@@ -60,14 +60,27 @@ Three separate layers, each with its own key:
 | At rest | `app/restenc.py` | The server | Someone with the storage volume but not the key |
 | Stored secrets | `app/crypto.py` | The server | Reading the Turnstile secret or restore tokens straight from the database |
 
-**End-to-end** is the real protection. Each site has an X25519 keypair,
-minted by `Site.issue_keypair()`; the private half is shown once and never
-stored. `/ping` hands out the public key, and TS Pro encrypts every backup to
-it in a hybrid `TSPEPK01` envelope: ephemeral X25519, HKDF-SHA256, then
-streaming AES-256-GCM in 1 MiB blocks. The server never holds the private key
-and never decrypts. The upload gate in `app/api.py` refuses anything that is
-not a well-formed envelope when the site requires end-to-end encryption.
-`app/pubkey.py` must stay byte-identical to TS Pro's copy.
+**End-to-end** is the real protection. Each site has a keypair, minted by
+`Site.issue_keypair()`; the private half is shown once and never stored.
+`/ping` hands out the public key, and TS Pro encrypts every backup to it in
+a `TSPEPK02` envelope. The key is a hybrid of X25519 and ML-KEM-1024
+(FIPS 203): the two shared secrets, the whole envelope header and the
+recipient's key are hashed with SHA3-256 into an AES-256-GCM key, so an
+archive stays secret unless both X25519 and ML-KEM are broken. The body is
+sealed in 1 MiB chunks, each verified before it is written out on decrypt,
+with the last chunk marked so a truncated archive fails. The header carries
+the first 8 bytes of the key's SHA-256, which lets the upload gate in
+`app/api.py` refuse an archive encrypted to some other key, without holding
+any private key. The server never holds the private key and never decrypts.
+The full layout is in the docstring of `app/pubkey.py`, which must stay
+byte-identical to TS Pro's copy; `tests/pubkey_vectors.json` pins both
+formats.
+
+A site whose keypair dates from before 1.4 has an X25519-only key and its
+archives are `TSPEPK01` envelopes (ephemeral X25519, HKDF-SHA256, one
+AES-256-GCM stream). Those still upload, download and decrypt. Rotating the
+keypair moves the site to a current key; the server cannot re-encrypt what
+it already stores, since it has no private key.
 
 **At rest** is streaming AES-256-GCM with PBKDF2-HMAC-SHA256 (600,000
 iterations) in 1 MiB blocks, in the `TSPENC01` format shared with TS Pro's

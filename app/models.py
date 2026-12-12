@@ -213,11 +213,14 @@ class Site(db.Model):
     api_key_prefix = db.Column(db.String(16))
 
     # End-to-end encryption recipient. We store ONLY the site's public
-    # key (a ``tsppk_…`` string, not a secret) — the client encrypts each
-    # backup to it. The matching private key is shown to the operator
-    # exactly once at creation / rotation and is never persisted here, so
-    # the server can never decrypt what it stores. See ``app/pubkey.py``.
-    e2ee_public_key = db.Column(db.String(80))
+    # key (a ``tsppk2_…`` string, about 2,100 characters, not a secret; a
+    # site not rotated since before 1.4 still has a short ``tsppk_…`` one) —
+    # the client encrypts each backup to it. The matching private key is
+    # shown to the operator exactly once at creation / rotation and is never
+    # persisted here, so the server can never decrypt what it stores. See
+    # ``app/pubkey.py``. (SQLite does not enforce a VARCHAR's length, so the
+    # column an older install created as VARCHAR(80) holds the longer key.)
+    e2ee_public_key = db.Column(db.Text)
     # False from the moment a keypair is issued until the operator confirms
     # they've stored the (shown-once) private key. Drives a persistent
     # reminder banner — we can't know whether they actually saved it, so we
@@ -291,9 +294,9 @@ class Site(db.Model):
 
     # ── E2EE keypair helpers ────────────────────────────────────────
     def issue_keypair(self) -> str:
-        """Generate a fresh X25519 keypair, store the public half on the
-        row, return the private key (a ``tspsk_…`` string) for the caller
-        to show once and never persist. Rotating invalidates every backup
+        """Generate a fresh hybrid (X25519 + ML-KEM-1024) keypair, store
+        the public half on the row, return the private key (a ``tspsk2_…``
+        string) for the caller to show once and never persist. Rotating invalidates every backup
         previously encrypted to the old public key — they can still be
         decrypted with the *old* private key the operator kept."""
         from . import pubkey
@@ -301,6 +304,13 @@ class Site(db.Model):
         self.e2ee_public_key = public
         self.e2ee_key_ack = False  # operator hasn't confirmed saving this one yet
         return private
+
+    @property
+    def e2ee_post_quantum(self) -> bool:
+        """True when this site's key is the current hybrid generation.
+        False for a key issued before 1.4, which only X25519 protects."""
+        from . import pubkey
+        return pubkey.is_post_quantum(self.e2ee_public_key)
 
     @property
     def e2ee_fingerprint(self):
@@ -409,14 +419,23 @@ class Backup(db.Model):
     # download). Independent of ``client_encrypted``.
     encrypted_at_rest = db.Column(db.Boolean, nullable=False, default=False)
     # True if the incoming archive is a well-formed client-side envelope
-    # (TSPEPK01 public-key, or TSPENC01 passphrase). This is a STRUCTURAL
+    # (TSPEPK02 or TSPEPK01 public-key, or TSPENC01 passphrase). This is a STRUCTURAL
     # signal, not cryptographic proof — the UI labels it accordingly.
     client_encrypted = db.Column(db.Boolean, nullable=False, default=False)
 
     # Fingerprint of the site public key the backup was encrypted to (when it
-    # is a TSPEPK01 envelope), captured at ingest. Lets an operator who has
-    # rotated keypairs tell which saved private key restores this archive.
-    e2ee_fingerprint = db.Column(db.String(40))
+    # is a public-key envelope), captured at ingest. Lets an operator who has
+    # rotated keypairs tell which saved private key restores this archive. A
+    # TSPEPK02 key's is 49 characters, a legacy TSPEPK01 key's 19.
+    e2ee_fingerprint = db.Column(db.String(64))
+
+    @property
+    def e2ee_post_quantum(self):
+        """True / False for a public-key archive by the generation of the
+        key it was encrypted to; None when it is not one."""
+        if not self.e2ee_fingerprint:
+            return None
+        return len(self.e2ee_fingerprint) > 19
 
     note = db.Column(db.String(500))
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)

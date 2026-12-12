@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- **Post-quantum encryption keys.** A site's keypair now combines X25519
+  with ML-KEM-1024 (FIPS 203), and backups encrypted to it are `TSPEPK02`
+  envelopes: they stay unreadable unless both are broken, so a copy kept
+  today can't be opened by a future quantum computer. New sites and every
+  keypair rotation get such a key. The private key is still one short
+  string; the fingerprint is now 40 hex digits. Needs TS Pro 3.15 or newer
+  on the portal.
+- A site with a key from before this version is marked **older key** in the
+  console, with the steps to rotate it; its backups are marked the same way.
+- The upload gate refuses a backup encrypted to a key other than the site's
+  current one, and says why, instead of storing an archive the saved private
+  key can't open.
+- Each 1 MiB of a `TSPEPK02` archive is verified on its own when it is
+  decrypted, and a truncated archive is detected.
+- The restore page says when a backup was made under an earlier key than
+  the site has on file, which the site will refuse.
+- `/ping` reports `e2ee_post_quantum`, and answers a TS Pro older than 3.15
+  with a message to update when the site's key is a new one.
+
+### Changed
+
+- Sites with an existing key keep it and keep working with any TS Pro until
+  the keypair is rotated. Backups already stored are unchanged and open with
+  the private key they always did. See "Moving a site to a post-quantum key"
+  in the documentation.
+
 ## [1.3.3] - 2026-09-25
 
 ### Security

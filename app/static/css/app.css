@@ -274,7 +274,7 @@ select { appearance: none; background-image:
 .key-box .btn { color: #fff; border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.08); }
 .danger-zone { border-color: rgba(248,81,73,.4); }
 .e2ee-reminder { border-color: rgba(210,162,35,.5); background: var(--warn-soft); }
-.e2ee-reminder ul { margin: 6px 0 12px 1.1rem; }
+.e2ee-reminder ul, .e2ee-reminder ol { margin: 6px 0 12px 1.1rem; }
 .danger-zone .card-head h2 .icon { color: var(--danger); }
 
 /* ── Modal (popup) ───────────────────────────────────────────────── */

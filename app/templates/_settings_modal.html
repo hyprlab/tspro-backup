@@ -42,7 +42,7 @@
 
         <fieldset class="fieldset">
           <legend>{{ icon('shield') }} End-to-end encryption</legend>
-          <p class="muted">Each site gets its own keypair. TS Pro encrypts every backup to the site's <strong>public</strong> key before upload; only the matching <strong>private</strong> key — shown once at site creation and never stored here — can decrypt it. This server holds only ciphertext, so it can't read your backups even if fully compromised. When required, the API <strong>rejects any upload that isn't already encrypted</strong>, so plaintext can never land here.</p>
+          <p class="muted">Each site gets its own keypair. TS Pro encrypts every backup to the site's <strong>public</strong> key before upload; only the matching <strong>private</strong> key — shown once at site creation and never stored here — can decrypt it. This server holds only ciphertext, so it can't read your backups even if fully compromised. Keys combine X25519 with ML-KEM-1024, so a backup stays unreadable unless both are broken, by a quantum computer or otherwise. When required, the API <strong>rejects any upload that isn't already encrypted</strong>, so plaintext can never land here.</p>
           <label class="check">
             <input type="checkbox" name="require_e2ee" value="1" {{ 'checked' if settings.require_e2ee }}>
             <span>Require end-to-end encryption (recommended)</span>

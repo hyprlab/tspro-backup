@@ -204,20 +204,24 @@ def _e2ee_gate_error(site, path):
     Returns a user-facing error string to reject with, or None if the upload
     may proceed. Shared by single-shot + chunked uploads.
 
-    NOTE: this validates the envelope *structure* (magic + key + nonce + tag
-    room), not that the body is genuine ciphertext — the server holds no
-    private key and cannot verify the GCM tag. It is a misconfiguration guard
-    that the client encrypted to the right format, not a cryptographic proof.
+    NOTE: this validates the envelope *structure* (see
+    ``pubkey.envelope_problem``), not that the body is genuine ciphertext: the
+    server holds no private key and cannot verify a tag. For a ``TSPEPK02``
+    key it also checks the envelope names this site's key, so an archive
+    encrypted to a rotated-away or foreign key is refused rather than stored
+    where the saved private key can't open it.
     """
     if not site.effective_require_e2ee(Setting.get()):
         return None
     if site.e2ee_public_key:
-        if pubkey.file_is_well_formed_envelope(path):
+        problem = pubkey.envelope_problem(path, site.e2ee_public_key)
+        if problem is None:
             return None
         return ("end-to-end encryption is required: upload the archive encrypted "
-                "to this site's public key as a TSPEPK01 envelope. Configure the "
-                "TS Pro Backup target with this site's public key so the server "
-                "only ever receives ciphertext it has no key for.")
+                f"to this site's public key as a {pubkey.algorithm(site.e2ee_public_key)} "
+                f"envelope. This upload was refused because {problem}. In TS Pro, "
+                "test the connection on the backup target so it adopts this "
+                "site's current key.")
     # E2EE is required but this site has no recipient key (a legacy site that
     # predates keypairs). We must NOT silently accept a server-held at-rest
     # envelope as if it were end-to-end — that key is held by the server. Refuse
@@ -225,6 +229,16 @@ def _e2ee_gate_error(site, path):
     return ("end-to-end encryption is required but this site has no encryption "
             "key yet. Rotate the site's keypair in the console, point the TS Pro "
             "target at the new public key, then retry.")
+
+
+# A TS Pro that can produce TSPEPK02 says so on every request. One that
+# sends nothing predates it (TS Pro 3.14 and older) and knows only TSPEPK01.
+E2EE_HEADER = "X-TSPro-E2EE"
+
+
+def _client_speaks(alg):
+    offered = request.headers.get(E2EE_HEADER, pubkey.ALG_V1)
+    return alg in {a.strip().upper() for a in offered.split(",")}
 
 
 def _extract_key():
@@ -305,6 +319,14 @@ def _backup_json(b: Backup):
 def ping():
     site = g.site
     settings = Setting.get()
+    alg = pubkey.algorithm(site.e2ee_public_key) if site.e2ee_public_key else pubkey.ALG_V2
+    if site.e2ee_public_key and not _client_speaks(alg):
+        # An older TS Pro can't parse this key, and would fail later with an
+        # error that doesn't say why. Say it here.
+        return jsonify(ok=False, error=(
+            "this site uses a post-quantum encryption key (TSPEPK02), which this "
+            "version of TS Pro cannot use. Update TS Pro to 3.15 or newer, then "
+            "test the connection again.")), 426
     return jsonify(
         ok=True,
         service="tspro-backup",
@@ -312,14 +334,15 @@ def ping():
         site={"id": site.id, "name": site.name},
         scopes=list(SCOPES),
         # E2EE capability: when true the client MUST encrypt the archive
-        # to this site's public key (TSPEPK01) before uploading — the
-        # server rejects plaintext and never holds the private key.
+        # to this site's public key before uploading — the server rejects
+        # plaintext and never holds the private key.
         require_e2ee=site.effective_require_e2ee(settings),
         # Recipient public key the client encrypts each backup to, and the
         # envelope it should produce. Absent only for legacy sites that
         # predate keypairs (rotate the keypair in the console to mint one).
-        e2ee_alg="TSPEPK01",
+        e2ee_alg=alg,
         e2ee_public_key=site.e2ee_public_key,
+        e2ee_post_quantum=pubkey.is_post_quantum(site.e2ee_public_key),
         encrypt_at_rest=site.effective_encrypt_at_rest(settings),
         retention=site.retention(settings),
         # Chunked/resumable upload support, so clients behind a body-size-

@@ -33,11 +33,14 @@ evicts your whole-site backups.
 
 ## Features
 
-- **End-to-end encrypted** (on by default): every site gets its own X25519
+- **End-to-end encrypted** (on by default): every site gets its own
   keypair. TS Pro encrypts each backup to the site's **public** key before
   upload; only the **private** key, shown once when the site is created and
   never stored here, can decrypt it. The server holds only ciphertext, and
   the API rejects any upload that isn't already encrypted.
+- **Post-quantum**: keys combine X25519 with ML-KEM-1024, so a backup stays
+  unreadable unless both are broken. A copy kept today can't be opened by a
+  future quantum computer.
 - **Remote restore**: push a stored full backup back into the live TS Pro
   site from the console, for a corrupted database or a locked-out admin.
   Gated by a restore token and the operator's private key; off by default.
