@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the private key they always did. See "Moving a site to a post-quantum key"
   in the documentation.
 
+### Security
+
+- **Werkzeug updated to 3.1.9**, clearing PYSEC-2026-4312 reported against
+  3.1.6. The advisory concerns file paths on Windows, which the container
+  image does not run on.
+
 ## [1.3.3] - 2026-09-25
 
 ### Security
