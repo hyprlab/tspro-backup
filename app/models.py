@@ -147,7 +147,7 @@ class OneTimeSecret(db.Model):
     Flask sessions are client-side cookies — signed but NOT encrypted — so a
     freshly minted API key or E2EE private key must never ride in one (any
     cookie copy could be base64-decoded to the secret). Instead the secrets
-    are Fernet-encrypted into this table and the session carries only a
+    are encrypted into this table and the session carries only a
     random nonce. The row is deleted on first read, and a TTL sweep clears
     anything never picked up, so each secret transits exactly one response.
     A table (not an in-process cache) so the reveal survives the multi-worker
@@ -214,7 +214,7 @@ class Site(db.Model):
 
     # End-to-end encryption recipient. We store ONLY the site's public
     # key (a ``tsppk2_…`` string, about 2,100 characters, not a secret; a
-    # site not rotated since before 1.4 still has a short ``tsppk_…`` one) —
+    # site not rotated since before 2.0 still has a short ``tsppk_…`` one) —
     # the client encrypts each backup to it. The matching private key is
     # shown to the operator exactly once at creation / rotation and is never
     # persisted here, so the server can never decrypt what it stores. See
@@ -247,7 +247,7 @@ class Site(db.Model):
     # Populated by the site itself over POST /api/v1/register: its public
     # base URL (where its inbound /api/v1/restore endpoints live) and a
     # shared restore token we present to authenticate the push. The token
-    # is a high-value secret — store it Fernet-encrypted, never in clear.
+    # is a high-value secret — store it encrypted, never in clear.
     # ``restore_enabled`` mirrors the site's own opt-in: the operator must
     # turn remote restore on at the TS Pro end before we ever offer it.
     restore_callback_url = db.Column(db.String(500))
@@ -308,7 +308,7 @@ class Site(db.Model):
     @property
     def e2ee_post_quantum(self) -> bool:
         """True when this site's key is the current hybrid generation.
-        False for a key issued before 1.4, which only X25519 protects."""
+        False for a key issued before 2.0, which only X25519 protects."""
         from . import pubkey
         return pubkey.is_post_quantum(self.e2ee_public_key)
 
@@ -321,7 +321,7 @@ class Site(db.Model):
 
     # ── Remote-restore pairing helpers ─────────────────────────────
     def set_restore_token(self, raw: str):
-        """Store (Fernet-encrypted) the shared token the site published, or
+        """Store (encrypted) the shared token the site published, or
         clear it when the site disables remote restore."""
         from .crypto import encrypt
         self.restore_token_enc = encrypt(raw) if raw else None

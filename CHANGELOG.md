@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   envelopes: they stay unreadable unless both are broken, so a copy kept
   today can't be opened by a future quantum computer. New sites and every
   keypair rotation get such a key. The private key is still one short
-  string; the fingerprint is now 40 hex digits. Needs TS Pro 3.15 or newer
+  string; the fingerprint is now 40 hex digits. Needs TS Pro 4.0 or newer
   on the portal.
 - A site with a key from before this version is marked **older key** in the
   console, with the steps to rotate it; its backups are marked the same way.
@@ -25,11 +25,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   decrypted, and a truncated archive is detected.
 - The restore page says when a backup was made under an earlier key than
   the site has on file, which the site will refuse.
-- `/ping` reports `e2ee_post_quantum`, and answers a TS Pro older than 3.15
+- `/ping` reports `e2ee_post_quantum`, and answers a TS Pro older than 4.0
   with a message to update when the site's key is a new one.
 
 ### Changed
 
+- **Stored secrets are AES-256-GCM.** The Turnstile secret, restore tokens
+  and one-time reveals were Fernet tokens, which use a 128-bit AES key. They
+  are re-encrypted at the first start of this version under the same
+  `secret.key`, so there is nothing to re-enter. The database is copied to
+  `tspro_backup-before-2.0.db` in the data directory first. **A 1.x version
+  cannot read the new values**: going back means putting that copy back as
+  `tspro_backup.db`. See "Upgrading from 1.x to 2.0" in the documentation.
+- The session cookie and CSRF tokens are signed with HMAC-SHA512 in place
+  of HMAC-SHA1. Admins are signed out once by the upgrade.
 - Sites with an existing key keep it and keep working with any TS Pro until
   the keypair is rotated. Backups already stored are unchanged and open with
   the private key they always did. See "Moving a site to a post-quantum key"

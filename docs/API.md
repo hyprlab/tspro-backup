@@ -31,11 +31,11 @@ they are accepted.
 When the site requires end-to-end encryption and has a key, an upload is
 refused unless it is an envelope of that key's kind: `TSPEPK02` for a
 current key, and addressed to that key, or `TSPEPK01` for a key issued
-before 1.4. See [ARCHITECTURE.md](ARCHITECTURE.md#encryption).
+before 2.0. See [ARCHITECTURE.md](ARCHITECTURE.md#encryption).
 
 `e2ee_alg` in `/ping` names the envelope the site's key calls for. A client
 that can produce `TSPEPK02` sends `X-TSPro-E2EE: TSPEPK01, TSPEPK02` on its
-requests; TS Pro does from 3.15. A client that sends no such header is taken
+requests; TS Pro does from 4.0. A client that sends no such header is taken
 to know only `TSPEPK01`, and `/ping` answers it `426` with the reason when
 the site's key is a current one.
 

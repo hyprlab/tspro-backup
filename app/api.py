@@ -325,7 +325,7 @@ def ping():
         # error that doesn't say why. Say it here.
         return jsonify(ok=False, error=(
             "this site uses a post-quantum encryption key (TSPEPK02), which this "
-            "version of TS Pro cannot use. Update TS Pro to 3.15 or newer, then "
+            "version of TS Pro cannot use. Update TS Pro to 4.0 or newer, then "
             "test the connection again.")), 426
     return jsonify(
         ok=True,
@@ -368,7 +368,7 @@ def register():
     The mirror image of ``/ping`` handing out the E2EE public key: here the
     site tells us its public base URL and a shared restore token we present
     when pushing a backup back. The token is the security boundary on the
-    site's destructive restore endpoint, so we keep only a Fernet-encrypted
+    site's destructive restore endpoint, so we keep only an encrypted
     copy. Idempotent — the site calls this on every backend ``open()`` /
     "Test connection", so we just overwrite.
     """

@@ -76,7 +76,7 @@ The full layout is in the docstring of `app/pubkey.py`, which must stay
 byte-identical to TS Pro's copy; `tests/pubkey_vectors.json` pins both
 formats.
 
-A site whose keypair dates from before 1.4 has an X25519-only key and its
+A site whose keypair dates from before 2.0 has an X25519-only key and its
 archives are `TSPEPK01` envelopes (ephemeral X25519, HKDF-SHA256, one
 AES-256-GCM stream). Those still upload, download and decrypt. Rotating the
 keypair moves the site to a current key; the server cannot re-encrypt what
@@ -87,8 +87,17 @@ iterations) in 1 MiB blocks, in the `TSPENC01` format shared with TS Pro's
 `app/bundle_crypto.py`. The passphrase comes from `TSPB_REST_PASSPHRASE` or a
 generated `<DATA_DIR>/rest.key`.
 
-**Stored secrets** use Fernet, as in TS Pro's `app/crypto.py`, keyed from
-`TSPB_FERNET_KEY` or a generated `<DATA_DIR>/secret.key`.
+**Stored secrets** use AES-256-GCM, as in TS Pro's `app/crypto.py`, under a
+key derived with HKDF-SHA512 from `TSPB_FERNET_KEY` or a generated
+`<DATA_DIR>/secret.key`. Values stored before 2.0 are Fernet tokens under
+the same key; they are still read, and rewritten at the first boot of 2.0
+after the database is copied to `tspro_backup-before-2.0.db`. The session
+cookie and CSRF tokens are signed with HMAC-SHA512.
+
+`tools/check-crypto.py` runs before every release and fails if code below
+this baseline appears (Fernet, SHA-1 or MD5, a classical key exchange on its
+own, a non-GCM cipher mode). The few deliberate uses, such as reading what
+1.x wrote, are listed in it with the reason.
 
 ## Retention
 

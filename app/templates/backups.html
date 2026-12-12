@@ -33,7 +33,7 @@
         <td>{{ b.size_bytes | fmt_bytes }}</td>
         <td class="sec-cell">
           {% if b.client_encrypted %}<span class="badge badge-lock" title="Uploaded as a well-formed client-side encryption envelope{% if b.e2ee_fingerprint %} for key {{ b.e2ee_fingerprint }} ({{ 'post-quantum: X25519 with ML-KEM-1024' if b.e2ee_post_quantum else 'X25519 only, not post-quantum' }}){% endif %}. The server has no key for a public-key envelope. (Format checked at upload; the server can't cryptographically verify the contents.)">{{ icon('shield') }} Encrypted{% if b.e2ee_fingerprint %} · {{ b.e2ee_fingerprint[:19] }}{{ '…' if b.e2ee_post_quantum }}{% endif %}</span>{% endif %}
-          {% if b.e2ee_fingerprint and not b.e2ee_post_quantum %}<span class="badge badge-warn" title="Encrypted to a key from before version 1.4, which X25519 alone protects. It opens only with that older private key.">{{ icon('alert') }} Older key</span>{% endif %}
+          {% if b.e2ee_fingerprint and not b.e2ee_post_quantum %}<span class="badge badge-warn" title="Encrypted to a key from before version 2.0, which X25519 alone protects. It opens only with that older private key.">{{ icon('alert') }} Older key</span>{% endif %}
           {% if b.encrypted_at_rest %}<span class="badge badge-lock" title="Also wrapped with this server's at-rest key">{{ icon('lock') }} At rest</span>{% endif %}
           {% if not b.client_encrypted %}<span class="badge badge-warn" title="Not a recognized encryption envelope — treated as plaintext">{{ icon('alert') }} Not encrypted</span>{% endif %}
         </td>

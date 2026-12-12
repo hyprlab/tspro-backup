@@ -12,19 +12,22 @@ Like TS Pro itself there is no Alembic: ``_migrate_sqlite`` additively
 patches columns onto existing tables at boot, ``db.create_all`` handles
 fresh installs.
 """
+import hashlib
 import os
 import sqlite3
 from datetime import datetime, timedelta
 
 from flask import Flask
+from flask.sessions import SecureCookieSessionInterface
 from flask_login import LoginManager
+from itsdangerous import Signer as _ItsdangerousSigner
 from flask_wtf import CSRFProtect
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .crypto import init_fernet
+from .crypto import init_fernet, reencrypt_legacy_secrets
 from .models import AdminUser, Setting, db
 from .version import __version__
 
@@ -43,6 +46,11 @@ def _sqlite_fk_pragma(dbapi_connection, connection_record):
         cur = dbapi_connection.cursor()
         cur.execute("PRAGMA foreign_keys=ON")
         cur.close()
+
+
+class _Sha512Sessions(SecureCookieSessionInterface):
+    """Flask's cookie sessions, signed with HMAC-SHA512."""
+    digest_method = staticmethod(hashlib.sha512)
 
 
 def create_app():
@@ -98,6 +106,13 @@ def create_app():
     if os.environ.get("TSPB_TRUST_PROXY", "1").lower() in ("1", "true", "yes"):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
+    # Sign the session cookie, and everything else itsdangerous signs here
+    # (Flask-WTF's CSRF tokens), with HMAC-SHA512 in place of the libraries'
+    # default HMAC-SHA1. Sessions signed before 2.0 stop verifying, so each
+    # browser signs in once more.
+    app.session_interface = _Sha512Sessions()
+    _ItsdangerousSigner.default_digest_method = staticmethod(hashlib.sha512)
+
     db.init_app(app)
     init_fernet(app)
     login_manager.init_app(app)
@@ -120,6 +135,9 @@ def create_app():
     with app.app_context():
         db.create_all()
         _migrate_sqlite(db)
+        # Secrets stored before 2.0 are Fernet tokens: rewrite them as
+        # AES-256-GCM, after copying the database once.
+        reencrypt_legacy_secrets(app)
         Setting.get()  # ensure singleton exists
         _seed_admin(app)
         _flag_default_passwords(app)

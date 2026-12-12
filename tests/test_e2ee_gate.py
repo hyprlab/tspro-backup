@@ -69,7 +69,7 @@ def test_ping_tells_an_old_client_to_update(app, client):
     _, key, _, _ = _site_with_key(app)
     r = client.get("/api/v1/ping", headers=_auth(key))  # TS Pro 3.14: no header
     assert r.status_code == 426
-    assert "Update TS Pro to 3.15" in r.get_json()["error"]
+    assert "Update TS Pro to 4.0" in r.get_json()["error"]
 
 
 def test_legacy_site_keeps_working_for_any_client(app, client, tmp_path):

@@ -6,9 +6,9 @@
 {% if site and site.e2ee_public_key and not site.e2ee_post_quantum %}
 <div class="card e2ee-reminder">
   <div class="card-head"><h2>{{ icon('alert') }} This site's encryption key is not post-quantum</h2></div>
-  <p class="muted">The key for <strong>{{ site.name }}</strong> was created before version 1.4 and rests on X25519 alone. Backups encrypted to it could be read by anyone who keeps a copy and later has a quantum computer able to break X25519. A new keypair adds ML-KEM-1024, so both would have to be broken. To move this site to one:</p>
+  <p class="muted">The key for <strong>{{ site.name }}</strong> was created before version 2.0 and rests on X25519 alone. Backups encrypted to it could be read by anyone who keeps a copy and later has a quantum computer able to break X25519. A new keypair adds ML-KEM-1024, so both would have to be broken. To move this site to one:</p>
   <ol class="muted small">
-    <li>Update TS Pro on that portal to 3.15 or newer. An older TS Pro cannot use the new key and its backups would stop.</li>
+    <li>Update TS Pro on that portal to 4.0 or newer. An older TS Pro cannot use the new key and its backups would stop.</li>
     <li>Press <strong>Rotate encryption keypair</strong> below and save the new private key. Keep the old private key too.</li>
     <li>In TS Pro, open the backup target and press <strong>Test connection</strong> so it adopts the new key.</li>
     <li>Run a backup.</li>
@@ -136,7 +136,7 @@
       <button class="btn btn-ghost" type="submit">{{ icon('refresh') }} Rotate API key</button>
     </form>
     <form method="post" action="{{ url_for('main.site_rotate_keypair', site_id=site.id) }}" class="inline-form"
-          onsubmit="return confirm('Rotate the encryption keypair? New backups use the new key. Keep the OLD private key to decrypt backups already stored here. The portal must run TS Pro 3.15 or newer to use the new key.')">
+          onsubmit="return confirm('Rotate the encryption keypair? New backups use the new key. Keep the OLD private key to decrypt backups already stored here. The portal must run TS Pro 4.0 or newer to use the new key.')">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn btn-ghost" type="submit">{{ icon('refresh') }} Rotate encryption keypair</button>
     </form>
