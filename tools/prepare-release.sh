@@ -43,6 +43,7 @@ fi
 
 echo "==> tests, docs and dependency audit"
 python3 tools/check-docs.py
+python3 tools/check-crypto.py
 PY=python3; [ -x .venv/bin/python ] && PY=.venv/bin/python
 $PY -m pytest -q
 # Dependency advisories must not drift into a release.
