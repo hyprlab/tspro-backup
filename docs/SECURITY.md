@@ -27,7 +27,7 @@ described in [ARCHITECTURE.md](ARCHITECTURE.md#encryption).
 | --- | --- |
 | Reading stored backups | End-to-end encryption to the operator's key; uploads that aren't a well-formed envelope are refused |
 | A stolen API key | Scoped to one site; can't read another site's backups; restore endpoint changes need the operator's confirmation, and an admin can pin the host |
-| A stolen restore token | The portal also requires the operator's private key before it restores anything |
+| A stolen restore token | TS Pro also requires the operator's private key before it restores anything |
 | Password guessing | scrypt hashes; lockout per username and per IP; optional Cloudflare Turnstile |
 | A default password | `admin` / `admin` must be changed before anything else is reachable |
 | Session theft | `HttpOnly`, `Secure` and `SameSite` cookies; every session ends on a password change |

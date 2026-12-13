@@ -118,7 +118,7 @@ docker compose ps
    turn on Turnstile and encryption at rest, and set the default retention.
 3. **Sites > Add site**: name it. Copy the **API key** and the **private
    key**, both shown once, and store the private key somewhere safe.
-4. In your TS Pro portal, add a **TS Pro Backup** target pointing at
+4. In TS Pro admin, add a **TS Pro Backup** target pointing at
    `https://<this-host>/api/v1` with that API key. It fetches the site's
    public key and encrypts every backup to it.
 
@@ -182,7 +182,7 @@ Keypairs created from 2.0 on combine X25519 with ML-KEM-1024. A site
 created earlier keeps its X25519-only key, and keeps working, until you
 rotate it. The console marks such a site **older key**. To move it:
 
-1. Update TS Pro on that portal to 4.0 or newer. An older TS Pro cannot
+1. Update that TS Pro install to 4.0 or newer. An older TS Pro cannot
    use the new key: its backups stop, with a message saying to update.
 2. In the console, open the site and press **Rotate encryption keypair**.
    Save the new private key. Keep the old private key too.

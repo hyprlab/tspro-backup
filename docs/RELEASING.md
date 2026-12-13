@@ -6,12 +6,12 @@ How versions are numbered, when releases happen, and the exact steps.
 
 Every release follows [Semantic Versioning 2.0.0](https://semver.org/). For
 this server, the "public API" is whatever an existing install, its operators
-and the TS Pro portals connected to it depend on: the `/api/v1` protocol, the
+and the TS Pro installs connected to it depend on: the `/api/v1` protocol, the
 encryption envelopes, the data volume, the configuration and the features.
 
 | Bump | When | Examples |
 | --- | --- | --- |
-| **MAJOR** `2.0.0` | Anything an existing install or a connected portal can't take without help | A migration an older version can't read back; an API change an existing TS Pro client can't speak; a changed envelope format; a removed feature or setting; a renamed or removed environment variable; a changed volume path or port |
+| **MAJOR** `2.0.0` | Anything an existing install or a connected TS Pro install can't take without help | A migration an older version can't read back; an API change an existing TS Pro client can't speak; a changed envelope format; a removed feature or setting; a renamed or removed environment variable; a changed volume path or port |
 | **MINOR** `1.4.0` | New, backward-compatible functionality, or a deprecation | A new feature, setting, page or API endpoint; a new optional environment variable |
 | **PATCH** `1.3.3` | Backward-compatible fixes only | A bug fix, a performance fix, a security fix with no behavior change |
 

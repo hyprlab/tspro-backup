@@ -1,7 +1,7 @@
 # Architecture
 
 How the pieces fit together, and why. TS Pro Backup is the receiving half of
-an off-site backup pair: each Trusted Servants Pro portal has a "TS Pro
+an off-site backup pair: each Trusted Servants Pro install has a "TS Pro
 Backup" backup target that speaks this server's [API](API.md).
 
 ## The app
@@ -22,12 +22,12 @@ In `app/models.py`:
 - `AdminUser`: a console account, `admin` or `user`.
 - `Setting`: one row (id 1) with the Turnstile configuration, the
   encryption-at-rest switch and the default retention.
-- `Site`: one connected TS Pro portal. The API key is stored as a SHA-256
+- `Site`: one connected TS Pro install. The API key is stored as a SHA-256
   hash plus a visible prefix. Per-site retention and encryption overrides,
   the site's `e2ee_public_key` (`tsppk2_...`), and the remote-restore
   pairing (callback URL, an encrypted restore token, the host an admin
   pinned or confirmed).
-- `Backup`: one stored archive. `scope` is `full` (the whole portal) or
+- `Backup`: one stored archive. `scope` is `full` (the whole site) or
   `frontend` (the public frontend only). Records the original size and
   SHA-256, and whether the bytes on disk are wrapped at rest.
 
@@ -109,16 +109,16 @@ zeros keeps everything, so a misconfiguration can never empty a site.
 
 ## Remote restore
 
-The console can push a stored full backup back into the live TS Pro portal,
-for a corrupted database or a locked-out admin. The portal registers its
+The console can push a stored full backup back into the live TS Pro install,
+for a corrupted database or a locked-out admin. TS Pro registers its
 public URL and a shared restore token through `POST /api/v1/register`;
-`app/restore_push.py` then streams the stored ciphertext to the portal's
+`app/restore_push.py` then streams the stored ciphertext to TS Pro's
 inbound restore endpoints, together with the operator's private key, which
 passes through in memory and is never stored or logged.
 
-The portal accepts a restore only with both the token and a private key
+TS Pro accepts a restore only with both the token and a private key
 matching the site's public key, so a stolen token alone can't push an
 archive. Pushes refuse plain HTTP and never follow redirects. When the
 registered endpoint changes, the operator must confirm it by typing its
 hostname, and an admin can pin the expected host per site. Decryption
-happens only on the portal; this server stays unable to read the backups.
+happens only in TS Pro; this server stays unable to read the backups.

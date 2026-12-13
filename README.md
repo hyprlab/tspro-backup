@@ -16,7 +16,7 @@
 
 TS Pro Backup is a small, self-hostable server you deploy **off-site** from
 your [Trusted Servants Pro](https://github.com/hyprlab/trusted-servants-pro)
-portal. Each portal ("site") connects to this server's API with its own key
+install. Each install ("site") connects to this server's API with its own key
 and pushes backup archives here. The server stores them, optionally
 **AES-256 encrypted at rest**, enforces a **grandfather-father-son retention
 policy**, and has a web console, styled like TS Pro, for managing sites and
@@ -24,7 +24,7 @@ browsing backups.
 
 It receives two kinds of archive from TS Pro:
 
-- **Whole-site backups** (`full`): the complete portal export, meaning the
+- **Whole-site backups** (`full`): the complete TS Pro export, meaning the
   SQLite database, uploads and the encryption key seed.
 - **Frontend-only backups** (`frontend`): just the public web frontend.
 
@@ -84,7 +84,7 @@ Then:
    turn on Turnstile and encryption at rest, and set the default retention.
 2. **Sites > Add site**: name it, then copy the **API key** and the
    **private key**. Both are shown once.
-3. In your TS Pro portal, add a **TS Pro Backup** target pointing at
+3. In TS Pro admin, add a **TS Pro Backup** target pointing at
    `https://<this-host>/api/v1` with that API key. It fetches the site's
    public key and encrypts every backup to it.
 
