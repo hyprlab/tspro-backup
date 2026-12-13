@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}TS Pro Backup{% endblock %}</title>
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon_bk.png') }}">
-  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/favicon_bk.png') }}">
+  <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static', filename='img/favicon-64.png', v=app_version) }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='img/apple-touch-icon.png', v=app_version) }}">
   <script>
     /* Light or dark before the first paint: this browser's choice, else the device's. */
     (function () {
@@ -24,7 +24,7 @@
 <div class="layout">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="TS Pro Backup, dashboard">
-      <img class="brand-logo" src="{{ url_for('static', filename='img/favicon_bk.png') }}" alt="">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/icon.png') }}" alt="">
       <span class="brand-name"><b>TS Pro</b><span>Backup</span></span>
     </a>
     <nav class="side-nav" aria-label="Console">

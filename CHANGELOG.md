@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   turn into stacked rows instead of scrolling sideways.
 - The Backups list filters by scope with one click, and its rows keep the
   download and delete buttons in line.
+- A new app icon, TS Pro's window in purple, replaces the Bk badge in the
+  sidebar, the browser tab, the sign-in screen, About, and on a phone's
+  home screen.
 
 ## [2.0.0] - 2026-12-12
 
