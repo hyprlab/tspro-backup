@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.1.1] - 2026-12-13
+
 ### Changed
 
 - The console says "TS Pro install" or "site" where it said "portal", and the
