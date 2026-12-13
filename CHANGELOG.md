@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+
+- The console says "TS Pro install" or "site" where it said "portal", and the
+  example hostname on a site's page is `tspro.example.org`.
+
 ## [2.1.0] - 2026-12-13
 
 ### Added

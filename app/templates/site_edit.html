@@ -67,7 +67,7 @@
     <label class="field">
       <span class="field-label">Expected restore host <span class="muted" style="font-weight:500">(optional)</span></span>
       <input name="restore_url_pinned" type="text" {{ 'disabled' if not current_user.is_admin() }} spellcheck="false" autocomplete="off"
-             value="{{ site.restore_url_pinned or '' if site else '' }}" placeholder="e.g. portal.example.org">
+             value="{{ site.restore_url_pinned or '' if site else '' }}" placeholder="e.g. tspro.example.org">
       <span class="field-hint">The site registers its restore endpoint with its API key alone, so a leaked key could point restores, and the private key typed during one, at another server. With a host pinned, this server refuses a registration for any other host. Leave blank to let the site move; a changed endpoint still has to be confirmed at restore time.</span>
     </label>
     <div class="card-foot">
@@ -93,7 +93,7 @@
     <span class="callout-title">This site's encryption key is not post-quantum</span>
     <span>The key for <strong>{{ site.name }}</strong> was created before version 2.0 and rests on X25519 alone. Anyone who keeps a copy of its backups and later has a quantum computer able to break X25519 could read them. A new keypair adds ML-KEM-1024, so both would have to be broken. To move this site to one:</span>
     <ol>
-      <li>Update TS Pro on that portal to 4.0 or newer. An older TS Pro cannot use the new key and its backups would stop.</li>
+      <li>Update that TS Pro install to 4.0 or newer. An older TS Pro cannot use the new key and its backups would stop.</li>
       <li>Press <strong>Rotate encryption keypair</strong> under Connection and save the new private key. Keep the old private key too.</li>
       <li>In TS Pro, open the backup target and press <strong>Test connection</strong> so it adopts the new key.</li>
       <li>Run a backup.</li>
@@ -123,7 +123,7 @@
   <div>
     <section class="card">
       <div class="card-head">{{ icon('link') }}<h2>Connection</h2></div>
-      <p class="card-lead">In this portal's TS&nbsp;Pro, add a <strong>TS Pro Backup</strong> target under Backups with:</p>
+      <p class="card-lead">In this site's TS&nbsp;Pro admin, add a <strong>TS Pro Backup</strong> target under Backups with:</p>
       <dl class="kv">
         <div><dt>API endpoint</dt>
         <dd><button type="button" class="code-val copyable" data-copy="{{ request.url_root }}api/v1" data-tip="Click to copy" aria-label="Copy API endpoint">{{ request.url_root }}api/v1 {{ icon('copy') }}</button></dd></div>
@@ -150,7 +150,7 @@
           <button class="btn btn-sm" type="submit">{{ icon('refresh') }}Rotate API key</button>
         </form>
         <form method="post" action="{{ url_for('main.site_rotate_keypair', site_id=site.id) }}"
-              data-confirm="Rotate the encryption keypair? New backups use the new key. Keep the OLD private key to decrypt backups already stored here. The portal must run TS Pro 4.0 or newer to use the new key.">
+              data-confirm="Rotate the encryption keypair? New backups use the new key. Keep the OLD private key to decrypt backups already stored here. The site must run TS Pro 4.0 or newer to use the new key.">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-sm" type="submit">{{ icon('refresh') }}Rotate encryption keypair</button>
         </form>
