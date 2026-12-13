@@ -65,8 +65,20 @@ def create_app():
     # session and the (equally sensitive) Flask-Login remember cookie.
     secure_cookies = os.environ.get("TSPB_DEBUG", "").lower() not in ("1", "true", "yes")
 
+    secret_key = _resolve_secret_key(data_dir)
+    # Cookies are not separated by port, so other Flask apps on the same
+    # host (TS Pro, a second backup server, anything on the default
+    # "session" name) would overwrite this one: the next form post then
+    # fails with "The CSRF session token is missing". As TS Pro does, name
+    # the cookies after a short hash of the secret key, so each instance
+    # keeps its own. TSPB_SESSION_COOKIE_NAME / TSPB_REMEMBER_COOKIE_NAME
+    # override them.
+    cookie_suffix = hashlib.blake2b(secret_key.encode("utf-8"), digest_size=4).hexdigest()
+
     app.config.update(
-        SECRET_KEY=_resolve_secret_key(data_dir),
+        SECRET_KEY=secret_key,
+        SESSION_COOKIE_NAME=os.environ.get("TSPB_SESSION_COOKIE_NAME", f"tspb_session_{cookie_suffix}"),
+        REMEMBER_COOKIE_NAME=os.environ.get("TSPB_REMEMBER_COOKIE_NAME", f"tspb_remember_{cookie_suffix}"),
         SQLALCHEMY_DATABASE_URI=f"sqlite:///{db_path}",
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         DATA_DIR=data_dir,

@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sidebar, the browser tab, the sign-in screen, About, and on a phone's
   home screen.
 
+### Fixed
+
+- Signing in no longer fails with "The CSRF session token is missing" when
+  another web app runs on the same host, such as TS Pro on another port.
+  The console's cookies now have names of their own, so the other app can't
+  overwrite them. Everyone signs in once more after updating.
+
 ## [2.0.0] - 2026-12-12
 
 ### Added

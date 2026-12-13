@@ -226,6 +226,7 @@ It serves on <http://localhost:8000> with plain-HTTP development cookies.
 | Variable | Default | Purpose |
 |---|---|---|
 | `TSPB_SECRET_KEY` | none, required | Flask session secret. |
+| `TSPB_SESSION_COOKIE_NAME` / `TSPB_REMEMBER_COOKIE_NAME` | `tspb_session_` / `tspb_remember_` plus a hash of the secret key | Cookie names. Each instance gets its own, so other apps on the same host can't overwrite them. |
 | `TSPB_PORT` | `8095` | Host port for the console (compose only). |
 | `TSPB_FERNET_KEY` | generated (`data/secret.key`) | Seed for encrypting stored secrets such as the Turnstile secret and restore tokens. |
 | `TSPB_REST_PASSPHRASE` | generated (`data/rest.key`) | Encryption-at-rest passphrase. |
