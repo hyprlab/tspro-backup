@@ -7,7 +7,8 @@
     <form method="post" class="auth-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="auth-form-head">
-        <h2>Sign in</h2>
+        <img class="auth-logo" src="{{ url_for('static', filename='img/icon.png') }}" alt="">
+        <h1>Sign in</h1>
         <p>Manage your sites and their backups.</p>
       </div>
       <label class="field"><span class="field-label">Username <span class="req">*</span></span>
@@ -22,7 +23,7 @@
     {% if settings and settings.turnstile_enabled and settings.turnstile_site_key %}
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     {% endif %}
-    <p class="auth-foot">Ver. {{ app_version }}</p>
+    <p class="auth-foot">TS Pro Backup · v{{ app_version }}</p>
   </div>
 </div>
 {% include "_flashes.html" %}

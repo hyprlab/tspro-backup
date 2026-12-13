@@ -25,7 +25,7 @@
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="TS Pro Backup, dashboard">
       <img class="brand-logo" src="{{ url_for('static', filename='img/icon.png') }}" alt="">
-      <span class="brand-name"><b>TS Pro</b><span>Backup</span></span>
+      <span class="brand-name">TS Pro <span>Backup</span></span>
     </a>
     <nav class="side-nav" aria-label="Console">
       <a class="side-item{% if _ep == 'main.dashboard' %} is-active{% endif %}" href="{{ url_for('main.dashboard') }}"{% if _ep == 'main.dashboard' %} aria-current="page"{% endif %}>

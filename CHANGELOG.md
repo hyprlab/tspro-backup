@@ -19,11 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The console now looks like TS Pro's admin**: the same sidebar with an
-  account card at its foot, sticky page header, cards, chips, buttons,
-  toasts and sign-in screen. Settings is a two-pane window like TS Pro's,
+  account card at its foot, sticky page header, cards, chips, buttons and
+  toasts, and the name set as one wordmark, as TS Pro Relay does. Settings is a two-pane window like TS Pro's,
   with Sign-in security, Encryption, Retention and Users as separate
   sections. Sites and Backups show their counts in the sidebar, with a dot
   on Sites while one needs attention.
+- The sign-in screen shows the isometric grid from gettspro.com's hero,
+  with the app's icon floating over it, in light and dark.
 - On a phone the sidebar becomes a drawer, and the sites and backups lists
   turn into stacked rows instead of scrolling sideways.
 - The Backups list filters by scope with one click, and its rows keep the
