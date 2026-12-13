@@ -645,8 +645,8 @@ body.modal-open { overflow: hidden; }
   background: radial-gradient(55% 45% at 50% 48%, rgba(var(--hero-wash), .92), rgba(var(--hero-wash), 0) 70%),
               linear-gradient(to bottom, rgba(var(--hero-wash), 0) 70%, var(--hero-tint)); }
 .auth-hero-inner { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-.auth-hero-logo { width: clamp(130px, 14vw, 180px); height: auto; margin-bottom: 14px; animation: auth-floaty 6s ease-in-out infinite; }
-@keyframes auth-floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.auth-hero-logo { width: clamp(33px, 3.5vw, 45px); height: auto; margin-bottom: 6px; animation: auth-floaty 6s ease-in-out infinite; }
+@keyframes auth-floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 .auth-hero-name { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.035em; }
 .auth-hero-name span { font-weight: 500; color: var(--muted); }
 .auth-hero-tag { font-size: var(--fs-base); color: var(--muted); }
