@@ -2,44 +2,67 @@
 {% block title %}Sites · TS Pro Backup{% endblock %}
 {% block page_title %}Sites{% endblock %}
 {% block topbar_actions %}
-  <a class="btn btn-primary" href="{{ url_for('main.site_new') }}">{{ icon('plus') }} Add site</a>
+  <a class="btn btn-primary" href="{{ url_for('main.site_new') }}">{{ icon('plus') }}Add site</a>
 {% endblock %}
 {% block content %}
 
 {% include "_key_modal.html" %}
 
 {% if sites %}
-<div class="card">
-  <table class="tbl">
-    <thead>
-      <tr><th>Site</th><th>API key</th><th>Backups</th><th>Last seen</th><th>Status</th><th></th></tr>
-    </thead>
-    <tbody>
-    {% for s in sites %}
-      <tr>
-        <td><a class="link" href="{{ url_for('main.site_edit', site_id=s.id) }}">{{ s.name }}</a>
-          {% if s.e2ee_public_key and not s.e2ee_key_ack %}<span class="badge badge-warn" title="The private key for this site hasn't been confirmed saved — open the site to resolve.">{{ icon('alert') }} save key</span>{% endif %}
-          {% if s.e2ee_public_key and not s.e2ee_post_quantum %}<span class="badge badge-warn" title="This site's encryption key is X25519 only, not post-quantum. Open the site for how to rotate it.">{{ icon('alert') }} older key</span>{% endif %}
-        </td>
-        <td><code class="muted">{{ s.api_key_prefix }}…</code></td>
-        <td>{{ s.backups | length }} · {{ s.total_bytes | fmt_bytes }}</td>
-        <td title="{{ s.last_seen_at | fmt_dt }}">{{ s.last_seen_at | ago }}</td>
-        <td>
-          {% if s.enabled %}<span class="badge badge-on">Enabled</span>
-          {% else %}<span class="badge badge-off">Disabled</span>{% endif %}
-        </td>
-        <td class="row-actions">
-          <a class="btn btn-ghost btn-sm" href="{{ url_for('main.site_edit', site_id=s.id) }}">Edit</a>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="card is-flush">
+  <div class="tbl-wrap">
+    <table class="tbl is-stack">
+      <thead>
+        <tr><th>Site</th><th class="hide-sm">API key</th><th class="num">Backups</th><th class="num hide-sm">Stored</th><th class="num">Last seen</th><th>Status</th><th class="th-actions"><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+      {% for s in sites %}
+        {% set _n = s.backups | length %}
+        <tr>
+          <td>
+            <a class="row-title" href="{{ url_for('main.site_edit', site_id=s.id) }}">
+              <span class="row-tile{{ ' is-off' if not s.enabled }}">{{ icon('server') }}</span>
+              <span class="row-title-text">
+                <span class="row-title-name">{{ s.name }}</span>
+                <span class="cell-sub show-stack"><span class="dot{{ ' is-on' if s.enabled }}"></span>&nbsp; {{ 'Enabled' if s.enabled else 'Disabled' }} · {{ _n }} backup{{ '' if _n == 1 else 's' }}</span>
+                {% set _save = s.e2ee_public_key and not s.e2ee_key_ack %}
+                {% set _old = s.e2ee_public_key and not s.e2ee_post_quantum %}
+                {% if _save or _old %}
+                <span class="row-title-flags">
+                  {% if _save %}<span class="chip chip-amber" title="The private key for this site hasn't been confirmed saved. Open the site to resolve.">{{ icon('alert') }}Save key</span>{% endif %}
+                  {% if _old %}<span class="chip chip-amber" title="This site's encryption key is X25519 only, not post-quantum. Open the site for how to rotate it.">{{ icon('alert') }}Older key</span>{% endif %}
+                </span>
+                {% endif %}
+              </span>
+            </a>
+          </td>
+          <td class="hide-sm hide-stack"><code class="fp">{{ s.api_key_prefix }}…</code></td>
+          <td class="num hide-stack">{{ _n }}</td>
+          <td class="num hide-sm hide-stack">{{ s.total_bytes | fmt_bytes }}</td>
+          <td class="num when hide-stack" title="{{ s.last_seen_at | fmt_dt }}">{{ s.last_seen_at | ago }}</td>
+          <td class="hide-stack">
+            {% if s.enabled %}<span class="chip chip-green">Enabled</span>{% else %}<span class="chip">Disabled</span>{% endif %}
+          </td>
+          <td class="td-actions">
+            <div class="row-actions">
+              <a class="icon-btn" href="{{ url_for('main.backups', site=s.id) }}" data-tip="Backups" aria-label="Backups of {{ s.name }}">{{ icon('archive') }}</a>
+              <a class="icon-btn" href="{{ url_for('main.site_edit', site_id=s.id) }}" data-tip="Edit" aria-label="Edit {{ s.name }}">{{ icon('pencil') }}</a>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% else %}
-<div class="card empty-card">
-  <p class="empty">No sites yet.</p>
-  <a class="btn btn-primary" href="{{ url_for('main.site_new') }}">{{ icon('plus') }} Add your first site</a>
+<div class="card">
+  <div class="empty-state">
+    <span class="empty-state-icon">{{ icon('server') }}</span>
+    <h3>No sites yet</h3>
+    <p>Each TS&nbsp;Pro portal that sends backups here is a site, with its own API key and encryption keypair.</p>
+    <a class="btn btn-primary" href="{{ url_for('main.site_new') }}">{{ icon('plus') }}Add your first site</a>
+  </div>
 </div>
 {% endif %}
 

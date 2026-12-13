@@ -1,228 +1,227 @@
-{# Global tabbed Settings modal, opened from the sidebar-footer gear.
-   Server + Users tabs are admin-only; Account (own password) is for all.
-   Forms submit via fetch and report inline — the modal never reloads. #}
+{# Settings, TS Pro's two-pane window: the section list on the left, the
+   open section on the right. Opened from the gear in the sidebar's account
+   card. Appearance, Password and About are for everyone; the server
+   sections and Users are admin-only. Forms post with fetch and report in a
+   toast, so the window never reloads.
+
+   The three server sections share one form (display: contents), because
+   /settings saves every server field at once: a section posted alone would
+   clear the switches in the others. #}
 {% set _admin = current_user.is_admin() %}
-<div class="modal-overlay settings-modal" id="settings-modal" role="dialog" aria-modal="true" aria-hidden="true">
-  <div class="modal-card settings-card">
-    <button type="button" class="modal-close" data-settings-close aria-label="Close">{{ icon('x') }}</button>
-    <h2 class="modal-title settings-title">{{ icon('settings') }} Settings</h2>
-
-    <div class="tabs" role="tablist">
-      {% if _admin %}
-      <button type="button" class="tab is-active" data-tab="server">{{ icon('settings') }} Server</button>
-      <button type="button" class="tab" data-tab="users">{{ icon('user') }} Users</button>
-      {% endif %}
-      <button type="button" class="tab {{ 'is-active' if not _admin }}" data-tab="account">{{ icon('lock') }} Account</button>
-    </div>
-
-    <div class="settings-msg flash" role="status" hidden></div>
-
-    <div class="settings-body">
-    {% if _admin %}
-    {# ── Server settings ─────────────────────────────────────────── #}
-    <section class="tab-panel is-active" data-panel="server">
-      <form class="form ajax-form" data-endpoint="{{ url_for('main.settings') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <fieldset class="fieldset">
-          <legend>{{ icon('shield') }} Cloudflare Turnstile</legend>
-          <p class="muted">Adds a Turnstile challenge to the console sign-in. The site key is public; the secret is stored encrypted.</p>
-          <label class="check">
-            <input type="checkbox" name="turnstile_enabled" value="1" {{ 'checked' if settings.turnstile_enabled }}>
-            <span>Enable Turnstile on the login page</span>
-          </label>
-          <label class="field"><span>Site key</span>
-            <input name="turnstile_site_key" type="text" value="{{ settings.turnstile_site_key or '' }}" placeholder="0x4AAAAAAA…"></label>
-          <label class="field"><span>Secret key</span>
-            <input name="turnstile_secret_key" type="password" placeholder="{{ '•••••••• (set — leave blank to keep)' if settings.turnstile_secret_key_enc else '0x4AAAAAAA…' }}"></label>
-          {% if settings.turnstile_secret_key_enc %}
-          <label class="check"><input type="checkbox" name="clear_turnstile_secret" value="1"><span>Clear stored secret key</span></label>
+{% set _repo = 'https://github.com/hyprlab/tspro-backup' %}
+{% set _nav = [
+  ('Account', [
+    ('appearance', 'Appearance', 'sun', True),
+    ('password', 'Password', 'key', True),
+  ]),
+  ('Administration', [
+    ('sign-in', 'Sign-in security', 'shield', False),
+    ('encryption', 'Encryption', 'lock', False),
+    ('retention', 'Retention', 'clock', False),
+    ('users', 'Users', 'users', False),
+  ]),
+  ('', [
+    ('about', 'About', 'info', True),
+  ]),
+] %}
+<div class="modal settings-modal" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" aria-hidden="true">
+  <div class="modal-backdrop"></div>
+  <div class="modal-panel">
+    <nav class="settings-nav" aria-label="Settings sections">
+      <div class="settings-nav-head">
+        <h2 id="settings-modal-title">Settings</h2>
+        <button type="button" class="icon-btn is-plain settings-nav-close" data-close aria-label="Close">{{ icon('x') }}</button>
+      </div>
+      <div class="settings-tabs" role="tablist" aria-orientation="vertical">
+        {% for group, items in _nav %}
+          {% set _visible = items if _admin else items | selectattr(3) | list %}
+          {% if _visible %}
+            {% if group %}<div class="settings-group" role="presentation">{{ group }}</div>{% else %}<div class="settings-sep" role="presentation"></div>{% endif %}
+            {% for key, label, ic, _everyone in _visible %}
+            <button type="button" class="settings-tab{% if key == 'appearance' %} is-active{% endif %}" data-tab="{{ key }}" role="tab" aria-selected="{{ 'true' if key == 'appearance' else 'false' }}">
+              {{ icon(ic) }}<span class="settings-tab-label">{{ label }}</span><span class="settings-tab-chev">{{ icon('chevron-right') }}</span>
+            </button>
+            {% endfor %}
           {% endif %}
-        </fieldset>
+        {% endfor %}
+      </div>
+    </nav>
 
-        <fieldset class="fieldset">
-          <legend>{{ icon('shield') }} End-to-end encryption</legend>
-          <p class="muted">Each site gets its own keypair. TS Pro encrypts every backup to the site's <strong>public</strong> key before upload; only the matching <strong>private</strong> key — shown once at site creation and never stored here — can decrypt it. This server holds only ciphertext, so it can't read your backups even if fully compromised. Keys combine X25519 with ML-KEM-1024, so a backup stays unreadable unless both are broken, by a quantum computer or otherwise. When required, the API <strong>rejects any upload that isn't already encrypted</strong>, so plaintext can never land here.</p>
-          <label class="check">
-            <input type="checkbox" name="require_e2ee" value="1" {{ 'checked' if settings.require_e2ee }}>
-            <span>Require end-to-end encryption (recommended)</span>
-          </label>
-        </fieldset>
+    <div class="settings-main">
+      <div class="modal-head">
+        <button type="button" class="icon-btn is-plain settings-back" aria-label="Back to settings">{{ icon('arrow-left') }}</button>
+        <h2 class="settings-pane-title">Appearance</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">{{ icon('x') }}</button>
+      </div>
+      <div class="settings-body">
 
-        <fieldset class="fieldset">
-          <legend>{{ icon('lock') }} Server-side encryption at rest</legend>
-          <p class="muted">Defense-in-depth for the storage volume: wraps each stored blob with a key <strong>this server holds</strong> (<code>TSPB_REST_PASSPHRASE</code> / <code>rest.key</code>). This is <strong>not</strong> end-to-end — the server can remove this layer. Leave off if you rely on E2EE above.</p>
-          <label class="check">
-            <input type="checkbox" name="encrypt_at_rest" value="1" {{ 'checked' if settings.encrypt_at_rest }}>
-            <span>Also encrypt stored blobs with a server-held key</span>
-          </label>
-        </fieldset>
-
-        <fieldset class="fieldset">
-          <legend>{{ icon('clock') }} Default retention</legend>
-          <p class="muted">Default grandfather-father-son policy per site &amp; scope. Keep the newest backup of each recent day / week / month / year. 0 disables a tier.</p>
-          <div class="grid-4">
-            <label class="field"><span>Days</span><input name="keep_daily" type="number" min="0" value="{{ settings.keep_daily }}"></label>
-            <label class="field"><span>Weeks</span><input name="keep_weekly" type="number" min="0" value="{{ settings.keep_weekly }}"></label>
-            <label class="field"><span>Months</span><input name="keep_monthly" type="number" min="0" value="{{ settings.keep_monthly }}"></label>
-            <label class="field"><span>Years</span><input name="keep_yearly" type="number" min="0" value="{{ settings.keep_yearly }}"></label>
+        {# ── Appearance ─────────────────────────────────────────────── #}
+        <section class="settings-pane is-active" data-pane="appearance" role="tabpanel">
+          <div class="card">
+            <div class="card-head">{{ icon('sun') }}<h2>Light or dark</h2></div>
+            <p class="card-lead">Follow system matches your device and switches with it. The sun and moon button in the account card switches between light and dark. The choice is kept in this browser.</p>
+            <div class="seg" role="radiogroup" aria-label="Light or dark">
+              <button type="button" role="radio" aria-checked="false" data-theme-pref-value="system">{{ icon('monitor') }}Follow system</button>
+              <button type="button" role="radio" aria-checked="false" data-theme-pref-value="light">{{ icon('sun') }}Light</button>
+              <button type="button" role="radio" aria-checked="false" data-theme-pref-value="dark">{{ icon('moon') }}Dark</button>
+            </div>
           </div>
-        </fieldset>
+        </section>
 
-        <div class="form-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
-      </form>
-    </section>
+        {# ── Password (own) ─────────────────────────────────────────── #}
+        <section class="settings-pane" data-pane="password" role="tabpanel">
+          <form class="card form ajax-form" data-endpoint="{{ url_for('main.account') }}" data-reset>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="card-head">{{ icon('key') }}<h2>Change your password</h2><span class="card-head-meta">{{ current_user.username }}</span></div>
+            <label class="field"><span class="field-label">Current password</span>
+              <input name="current_password" type="password" autocomplete="current-password" required></label>
+            <div class="grid-2">
+              <label class="field"><span class="field-label">New password</span>
+                <input name="new_password" type="password" autocomplete="new-password" minlength="8" required>
+                <span class="field-hint">At least 8 characters.</span></label>
+              <label class="field"><span class="field-label">Confirm new password</span>
+                <input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></label>
+            </div>
+            <div class="card-foot"><span class="card-foot-note">Signs out your other sessions.</span><button class="btn btn-primary" type="submit">Update password</button></div>
+          </form>
+        </section>
 
-    {# ── Users ───────────────────────────────────────────────────── #}
-    <section class="tab-panel" data-panel="users">
-      <p class="muted">People who can sign in to this console. <strong>Admins</strong> get full access including these settings; <strong>normal</strong> users manage sites &amp; backups and their own password only.</p>
-      <table class="tbl users-tbl">
-        <thead><tr><th>User</th><th>Permissions</th><th></th></tr></thead>
-        <tbody id="users-tbody">
-          {% for u in console_users %}
-          <tr data-user-id="{{ u.id }}">
-            <td>{{ u.username }}{% if u.id == current_user.id %} <span class="muted small">(you)</span>{% endif %}</td>
-            <td><span class="badge badge-{{ 'full' if u.is_admin() else 'off' }}">{{ u.role_label }}</span></td>
-            <td class="row-actions">
-              {% if u.id != current_user.id %}
-              <button type="button" class="btn btn-ghost btn-sm btn-danger-ghost" data-del-user="{{ u.id }}" aria-label="Delete {{ u.username }}">{{ icon('trash') }}</button>
+        {% if _admin %}
+        <form class="ajax-form" data-endpoint="{{ url_for('main.settings') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          {# ── Sign-in security ─────────────────────────────────────── #}
+          <section class="settings-pane" data-pane="sign-in" role="tabpanel">
+            <div class="card form">
+              <div class="card-head">{{ icon('shield') }}<h2>Cloudflare Turnstile</h2></div>
+              <p class="card-lead">Adds a Turnstile challenge to the console sign-in. The site key is public; the secret key is stored encrypted.</p>
+              <label class="setting-row">
+                <span class="setting-row-text"><span class="setting-row-title">Turnstile on the sign-in page</span>
+                  <span class="setting-row-desc">Needs both keys below.</span></span>
+                <span class="switch"><input type="checkbox" name="turnstile_enabled" value="1" {{ 'checked' if settings.turnstile_enabled }}><span class="switch-track"><span class="switch-thumb"></span></span></span>
+              </label>
+              <div class="grid-2">
+                <label class="field"><span class="field-label">Site key</span>
+                  <input name="turnstile_site_key" type="text" value="{{ settings.turnstile_site_key or '' }}" placeholder="0x4AAAAAAA…" autocomplete="off" spellcheck="false"></label>
+                <label class="field"><span class="field-label">Secret key</span>
+                  <input name="turnstile_secret_key" type="password" autocomplete="off" placeholder="{{ 'Saved. Leave blank to keep it' if settings.turnstile_secret_key_enc else '0x4AAAAAAA…' }}"></label>
+              </div>
+              {% if settings.turnstile_secret_key_enc %}
+              <label class="check"><input type="checkbox" name="clear_turnstile_secret" value="1"><span>Clear the saved secret key</span></label>
               {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+              <div class="card-foot"><button class="btn btn-primary" type="submit">Save settings</button></div>
+            </div>
+          </section>
 
-      <form class="form ajax-form add-user-form" data-endpoint="{{ url_for('main.user_create') }}" data-reset>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <h3 class="settings-subhead">{{ icon('plus') }} Add user</h3>
-        <div class="grid-2">
-          <label class="field"><span>Username</span><input name="username" type="text" autocomplete="off" required></label>
-          <label class="field"><span>Password</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-        </div>
-        <label class="field"><span>Permissions</span>
-          <select name="role">
-            <option value="user">Normal — manage sites &amp; backups</option>
-            <option value="admin">Admin — full access incl. settings &amp; users</option>
-          </select>
-        </label>
-        <div class="form-actions"><button class="btn btn-primary" type="submit">{{ icon('plus') }} Add user</button></div>
-      </form>
-    </section>
-    {% endif %}
+          {# ── Encryption ───────────────────────────────────────────── #}
+          <section class="settings-pane" data-pane="encryption" role="tabpanel">
+            <div class="card form">
+              <div class="card-head">{{ icon('shield-check') }}<h2>End-to-end encryption</h2><span class="chip chip-teal">Recommended</span></div>
+              <p class="card-lead">Each site has its own keypair. TS Pro encrypts every backup to the site's <strong>public</strong> key before upload, and only the matching <strong>private</strong> key, shown once and never stored here, can decrypt it. This server holds ciphertext only. Keys combine X25519 with ML-KEM-1024, so a backup stays unreadable unless both are broken, by a quantum computer or otherwise.</p>
+              <label class="setting-row">
+                <span class="setting-row-text"><span class="setting-row-title">Require end-to-end encryption</span>
+                  <span class="setting-row-desc">The API refuses any upload that is not already encrypted, so plaintext never lands here. Sites can override this.</span></span>
+                <span class="switch"><input type="checkbox" name="require_e2ee" value="1" {{ 'checked' if settings.require_e2ee }}><span class="switch-track"><span class="switch-thumb"></span></span></span>
+              </label>
+            </div>
+            <div class="card form">
+              <div class="card-head">{{ icon('lock') }}<h2>Encryption at rest</h2></div>
+              <p class="card-lead">Defense in depth for the storage volume: each stored file is wrapped with a key <strong>this server holds</strong> (<code>TSPB_REST_PASSPHRASE</code> or <code>rest.key</code>). It is <strong>not</strong> end-to-end, since the server can remove this layer. Leave it off if you rely on end-to-end encryption.</p>
+              <label class="setting-row">
+                <span class="setting-row-text"><span class="setting-row-title">Also encrypt stored files with a server key</span>
+                  <span class="setting-row-desc">Applies to new uploads. Sites can override this.</span></span>
+                <span class="switch"><input type="checkbox" name="encrypt_at_rest" value="1" {{ 'checked' if settings.encrypt_at_rest }}><span class="switch-track"><span class="switch-thumb"></span></span></span>
+              </label>
+              <div class="card-foot"><button class="btn btn-primary" type="submit">Save settings</button></div>
+            </div>
+          </section>
 
-    {# ── Account (own password) ──────────────────────────────────── #}
-    <section class="tab-panel {{ 'is-active' if not _admin }}" data-panel="account">
-      <form class="form ajax-form" data-endpoint="{{ url_for('main.account') }}" data-reset>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <p class="muted">Change the password for <strong>{{ current_user.username }}</strong>.</p>
-        <label class="field"><span>Current password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
-        <label class="field"><span>New password</span><input name="new_password" type="password" autocomplete="new-password" minlength="8" required></label>
-        <label class="field"><span>Confirm new password</span><input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></label>
-        <div class="form-actions"><button class="btn btn-primary" type="submit">Update password</button></div>
-      </form>
-    </section>
+          {# ── Retention ────────────────────────────────────────────── #}
+          <section class="settings-pane" data-pane="retention" role="tabpanel">
+            <div class="card form">
+              <div class="card-head">{{ icon('clock') }}<h2>Default retention</h2></div>
+              <p class="card-lead">Grandfather-father-son, per site and scope: the newest backup of each recent day, week, month and year is kept and the rest are pruned after each upload. 0 turns a tier off. A site can set its own.</p>
+              <div class="grid-4">
+                <label class="tier"><input name="keep_daily" type="number" min="0" value="{{ settings.keep_daily }}" aria-label="Days"><span class="tier-label">Days</span></label>
+                <label class="tier"><input name="keep_weekly" type="number" min="0" value="{{ settings.keep_weekly }}" aria-label="Weeks"><span class="tier-label">Weeks</span></label>
+                <label class="tier"><input name="keep_monthly" type="number" min="0" value="{{ settings.keep_monthly }}" aria-label="Months"><span class="tier-label">Months</span></label>
+                <label class="tier"><input name="keep_yearly" type="number" min="0" value="{{ settings.keep_yearly }}" aria-label="Years"><span class="tier-label">Years</span></label>
+              </div>
+              <div class="card-foot"><button class="btn btn-primary" type="submit">Save settings</button></div>
+            </div>
+          </section>
+        </form>
+
+        {# ── Users ──────────────────────────────────────────────────── #}
+        <section class="settings-pane" data-pane="users" role="tabpanel">
+          <div class="card">
+            <div class="card-head">{{ icon('users') }}<h2>All users</h2><span class="card-head-meta" id="user-count">{{ console_users | length }} total</span></div>
+            <p class="card-lead"><strong>Admins</strong> have full access, these settings included. <strong>Users</strong> manage sites and backups, and their own password.</p>
+            <div class="user-list" id="user-list" data-delete-url="{{ url_for('main.user_delete', uid=0) }}">
+              {% for u in console_users %}
+              <div class="user-row" data-user-id="{{ u.id }}">
+                <span class="avatar" aria-hidden="true">{{ u.username[:1] | upper }}</span>
+                <span class="user-row-text">
+                  <span class="user-row-name">{{ u.username }}</span>
+                  {% if u.id == current_user.id %}<span class="you-tag">You</span>{% endif %}
+                </span>
+                <span class="chip{{ ' chip-blue' if u.is_admin() }}">{{ u.role_label }}</span>
+                {% if u.id != current_user.id %}
+                <button type="button" class="icon-btn is-danger" data-del-user="{{ u.id }}" aria-label="Delete {{ u.username }}" data-tip="Delete">{{ icon('trash') }}</button>
+                {% else %}<span class="icon-btn is-plain" aria-hidden="true"></span>{% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <form class="card form ajax-form" data-endpoint="{{ url_for('main.user_create') }}" data-reset>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="card-head">{{ icon('user-plus') }}<h2>Add user</h2></div>
+            <div class="grid-2">
+              <label class="field"><span class="field-label">Username</span><input name="username" type="text" autocomplete="off" required></label>
+              <label class="field"><span class="field-label">Password</span><input name="password" type="password" autocomplete="new-password" minlength="8" required>
+                <span class="field-hint">At least 8 characters.</span></label>
+            </div>
+            <div class="field">
+              <span class="field-label">Permissions</span>
+              <div class="role-pick">
+                <label class="role-opt"><input type="radio" name="role" value="user" checked>{{ icon('user') }}
+                  <span><span class="role-opt-title">User</span><br><span class="role-opt-desc">Manages sites and backups.</span></span></label>
+                <label class="role-opt"><input type="radio" name="role" value="admin">{{ icon('shield') }}
+                  <span><span class="role-opt-title">Admin</span><br><span class="role-opt-desc">Everything, settings and users included.</span></span></label>
+              </div>
+            </div>
+            <div class="card-foot"><button class="btn btn-primary" type="submit">{{ icon('plus') }}Add user</button></div>
+          </form>
+        </section>
+        {% endif %}
+
+        {# ── About ──────────────────────────────────────────────────── #}
+        <section class="settings-pane" data-pane="about" role="tabpanel">
+          <div class="about-pane">
+            <img class="about-logo" src="{{ url_for('static', filename='img/favicon_bk.png') }}" alt="">
+            <p class="about-name">TS Pro Backup</p>
+            <p>Version {{ app_version }}</p>
+            <p>Off-site, end-to-end encrypted backups for <a href="https://github.com/hyprlab/trusted-servants-pro" target="_blank" rel="noopener">Trusted Servants Pro</a>.</p>
+            <p>Free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL-3.0</a>. Built by <a href="https://hyprlab.co" target="_blank" rel="noopener">Hyprlab</a>.</p>
+            <div class="about-row">
+              <a class="btn" href="{{ _repo }}/releases/tag/v{{ app_version }}" target="_blank" rel="noopener">What's new in {{ app_version }}</a>
+              <a class="btn" href="{{ _repo }}" target="_blank" rel="noopener">Source code</a>
+              <a class="btn" href="{{ _repo }}/issues" target="_blank" rel="noopener">Report an issue</a>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="settings-toast" role="status" aria-live="polite"></div>
     </div>
   </div>
 </div>
 
 <template id="user-row-tpl">
-  <tr>
-    <td class="u-name"></td>
-    <td><span class="badge u-role"></span></td>
-    <td class="row-actions"><button type="button" class="btn btn-ghost btn-sm btn-danger-ghost u-del">{{ icon('trash') }}</button></td>
-  </tr>
+  <div class="user-row">
+    <span class="avatar" aria-hidden="true"></span>
+    <span class="user-row-text"><span class="user-row-name"></span></span>
+    <span class="chip"></span>
+    <button type="button" class="icon-btn is-danger" data-del-user data-tip="Delete">{{ icon('trash') }}</button>
+  </div>
 </template>
-
-<script>
-(function(){
-  var modal = document.getElementById('settings-modal');
-  if (!modal) return;
-  var msg = modal.querySelector('.settings-msg');
-  var CSRF = (modal.querySelector('input[name=csrf_token]') || {}).value || '';
-
-  function open(){ modal.classList.add('is-open'); modal.setAttribute('aria-hidden','false'); document.body.classList.add('modal-open'); }
-  function close(){ modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); document.body.classList.remove('modal-open'); hideMsg(); }
-  function showMsg(text, kind){ msg.textContent = text; msg.className = 'settings-msg flash flash-' + (kind || 'success'); msg.hidden = false; }
-  function hideMsg(){ msg.hidden = true; msg.textContent = ''; }
-  function esc(s){ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
-
-  document.querySelectorAll('[data-open-settings]').forEach(function(b){
-    b.addEventListener('click', function(e){ e.preventDefault(); open(); });
-  });
-  modal.querySelectorAll('[data-settings-close]').forEach(function(b){ b.addEventListener('click', close); });
-  modal.addEventListener('mousedown', function(e){ if (e.target === modal) close(); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && modal.classList.contains('is-open')) close(); });
-
-  // Tabs
-  var tabs = modal.querySelectorAll('.tab');
-  tabs.forEach(function(t){ t.addEventListener('click', function(){
-    tabs.forEach(function(x){ x.classList.remove('is-active'); });
-    t.classList.add('is-active');
-    modal.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.toggle('is-active', p.dataset.panel === t.dataset.tab); });
-    hideMsg();
-  }); });
-
-  // AJAX form submit
-  modal.querySelectorAll('.ajax-form').forEach(function(form){
-    form.addEventListener('submit', function(e){
-      e.preventDefault();
-      var btn = form.querySelector('button[type=submit]');
-      if (btn) btn.disabled = true;
-      fetch(form.dataset.endpoint, {
-        method: 'POST', body: new FormData(form), credentials: 'same-origin',
-        headers: { 'X-Requested-With': 'fetch' }
-      }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
-        .then(function(res){
-          if (res.ok && res.j.ok){
-            showMsg(res.j.message || 'Saved', 'success');
-            if (form.dataset.reset) form.reset();
-            if (res.j.user) addUserRow(res.j.user);
-          } else {
-            showMsg((res.j && res.j.error) || 'Something went wrong', 'danger');
-          }
-        }).catch(function(){ showMsg('Network error — please try again', 'danger'); })
-        .finally(function(){ if (btn) btn.disabled = false; });
-    });
-  });
-
-  // Add a user row from the template
-  function addUserRow(u){
-    var tb = document.getElementById('users-tbody');
-    var tpl = document.getElementById('user-row-tpl');
-    if (!tb || !tpl) return;
-    var node = tpl.content.firstElementChild.cloneNode(true);
-    node.setAttribute('data-user-id', u.id);
-    node.querySelector('.u-name').textContent = u.username;
-    var role = node.querySelector('.u-role');
-    role.textContent = (u.role === 'admin') ? 'Admin' : 'User';
-    role.classList.add(u.role === 'admin' ? 'badge-full' : 'badge-off');
-    node.querySelector('.u-del').setAttribute('data-del-user', u.id);
-    tb.appendChild(node);
-  }
-
-  // Delete user (event delegation)
-  var tbody = document.getElementById('users-tbody');
-  if (tbody){
-    tbody.addEventListener('click', function(e){
-      var btn = e.target.closest('[data-del-user]');
-      if (!btn) return;
-      var id = btn.getAttribute('data-del-user');
-      if (!confirm('Delete this user? They will no longer be able to sign in.')) return;
-      var fd = new FormData(); fd.append('csrf_token', CSRF);
-      fetch('/users/' + id + '/delete', {
-        method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' }
-      }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
-        .then(function(res){
-          if (res.ok && res.j.ok){
-            var row = tbody.querySelector('tr[data-user-id="' + id + '"]');
-            if (row) row.remove();
-            showMsg(res.j.message || 'User deleted', 'success');
-          } else {
-            showMsg((res.j && res.j.error) || 'Could not delete user', 'danger');
-          }
-        }).catch(function(){ showMsg('Network error — please try again', 'danger'); });
-    });
-  }
-})();
-</script>

@@ -54,10 +54,10 @@ def _verify_turnstile(settings, token, remote_ip):
         data = resp.json()
     except Exception as exc:  # noqa: BLE001
         current_app.logger.warning("Turnstile verify failed: %s", exc)
-        return False, "Security check failed — please try again"
+        return False, "Security check failed. Please try again."
     if data.get("success"):
         return True, None
-    return False, "Security check failed — please try again"
+    return False, "Security check failed. Please try again."
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -150,7 +150,7 @@ def force_password_change():
             # Re-issue THIS session under the new epoch so the operator stays
             # signed in (otherwise the loader would reject the now-stale token).
             login_user(current_user)
-            flash("Password updated — you're all set.", "success")
+            flash("Password updated. You're all set.", "success")
             return redirect(url_for("main.dashboard"))
     return render_template("force_password_change.html")
 

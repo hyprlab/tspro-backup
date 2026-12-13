@@ -1,75 +1,90 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · TS Pro Backup{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}
+  <a class="btn" href="{{ url_for('main.site_new') }}">{{ icon('plus') }}Add site</a>
+{% endblock %}
 {% block content %}
 
-<div class="stat-grid">
-  <div class="card stat">
-    <span class="stat-icon">{{ icon('server') }}</span>
-    <div><div class="stat-num">{{ stats.sites }}</div><div class="stat-label">Connected sites</div></div>
+<section class="card">
+  <div class="card-head">{{ icon('hard-drive') }}<h2>Storage</h2>
+    {% if current_user.is_admin() %}<a class="card-link" href="#" data-open-settings="encryption">Server settings {{ icon('chevron-right') }}</a>{% endif %}
   </div>
-  <div class="card stat">
-    <span class="stat-icon">{{ icon('archive') }}</span>
-    <div><div class="stat-num">{{ stats.backups }}</div><div class="stat-label">Stored backups</div></div>
-  </div>
-  <div class="card stat">
-    <span class="stat-icon">{{ icon('hard-drive') }}</span>
-    <div><div class="stat-num">{{ stats.total_bytes | fmt_bytes }}</div><div class="stat-label">On disk</div></div>
-  </div>
-  <div class="card stat">
-    <span class="stat-icon">{{ icon('shield') }}</span>
-    <div>
-      <div class="stat-num">{{ 'Required' if settings.require_e2ee else 'Optional' }}</div>
-      <div class="stat-label">End-to-end encryption</div>
+  <div class="stats">
+    <a class="stat" href="{{ url_for('main.sites') }}">
+      <span class="stat-label">Sites</span>
+      <span class="stat-value">{{ stats.sites }}</span>
+      <span class="stat-sub">{{ stats.sites_enabled }} enabled</span>
+    </a>
+    <a class="stat" href="{{ url_for('main.backups') }}">
+      <span class="stat-label">Backups</span>
+      <span class="stat-value">{{ stats.backups }}</span>
+      <span class="stat-sub">{{ stats.by_scope.get('full', 0) }} whole site · {{ stats.by_scope.get('frontend', 0) }} frontend</span>
+    </a>
+    {% set _sz = (stats.total_bytes | fmt_bytes).split(' ') %}
+    <div class="stat">
+      <span class="stat-label">On disk</span>
+      <span class="stat-value">{{ _sz[0] }}<span class="stat-unit">{{ _sz[1] }}</span></span>
+      <span class="stat-sub">Stored size, all sites</span>
+    </div>
+    <div class="stat {{ 'is-good' if settings.require_e2ee else 'is-warn' }}">
+      <span class="stat-label">End-to-end</span>
+      <span class="stat-value">{{ 'Required' if settings.require_e2ee else 'Optional' }}</span>
+      <span class="stat-sub">{{ 'Unencrypted uploads are refused' if settings.require_e2ee else 'Unencrypted uploads are accepted' }}</span>
     </div>
   </div>
-</div>
+</section>
 
 <div class="dash-cols">
   <section class="card">
-    <div class="card-head">
-      <h2>Recent backups</h2>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.backups') }}">View all</a>
+    <div class="card-head">{{ icon('archive') }}<h2>Recent backups</h2>
+      <a class="card-link" href="{{ url_for('main.backups') }}">View all {{ icon('chevron-right') }}</a>
     </div>
     {% if recent %}
-    <table class="tbl">
-      <thead><tr><th>Site</th><th>Scope</th><th>Size</th><th>When</th></tr></thead>
-      <tbody>
-      {% for b in recent %}
-        <tr>
-          <td>{{ b.site.name }}</td>
-          <td><span class="badge badge-{{ 'full' if b.scope == 'full' else 'frontend' }}">{{ b.scope_label }}</span></td>
-          <td>{{ b.size_bytes | fmt_bytes }}</td>
-          <td title="{{ b.created_at | fmt_dt }}">{{ b.created_at | ago }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+    <div class="tbl-wrap">
+      <table class="tbl is-stack">
+        <thead><tr><th>Site</th><th>Scope</th><th class="num">Size</th><th class="num">When</th></tr></thead>
+        <tbody>
+        {% for b in recent %}
+          <tr>
+            <td class="cell-strong">{{ b.site.name }}
+              <span class="cell-sub show-stack">{{ b.size_bytes | fmt_bytes }} · {{ b.created_at | ago }}</span></td>
+            <td><span class="chip {{ 'chip-blue' if b.scope == 'full' else 'chip-purple' }}">{{ b.scope_label }}</span></td>
+            <td class="num hide-stack">{{ b.size_bytes | fmt_bytes }}</td>
+            <td class="num when hide-stack" title="{{ b.created_at | fmt_dt }}">{{ b.created_at | ago }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-    <p class="empty">No backups yet. Add a site and point its TS Pro backup target here.</p>
+    <div class="empty-inline">{{ icon('cloud-upload') }}<span>No backups yet. Add a site, then point its TS&nbsp;Pro backup target here.</span></div>
     {% endif %}
   </section>
 
   <section class="card">
-    <div class="card-head">
-      <h2>Sites</h2>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.site_new') }}">{{ icon('plus') }} Add</a>
+    <div class="card-head">{{ icon('server') }}<h2>Sites</h2>
+      <a class="card-link" href="{{ url_for('main.sites') }}">All sites {{ icon('chevron-right') }}</a>
     </div>
     {% if sites %}
-    <ul class="site-list">
+    <ul class="list">
       {% for s in sites %}
-      <li>
-        <a href="{{ url_for('main.site_edit', site_id=s.id) }}">
-          <span class="site-dot {{ 'on' if s.enabled else 'off' }}"></span>
-          <span class="site-name">{{ s.name }}</span>
-          <span class="muted">{{ s.backups | length }} backup{{ '' if s.backups|length == 1 else 's' }}</span>
+      {% set _n = s.backups | length %}
+      <li class="list-row">
+        <a class="row-title" href="{{ url_for('main.site_edit', site_id=s.id) }}">
+          <span class="row-tile{{ ' is-off' if not s.enabled }}">{{ icon('server') }}</span>
+          <span class="row-title-text">
+            <span class="row-title-name">{{ s.name }}</span>
+            <span class="cell-sub"><span class="dot{{ ' is-on' if s.enabled }}"></span>&nbsp; {{ 'Enabled' if s.enabled else 'Disabled' }} · {{ _n }} backup{{ '' if _n == 1 else 's' }}</span>
+          </span>
         </a>
-        <span class="muted small">last seen {{ s.last_seen_at | ago }}</span>
+        <span class="list-row-meta" title="{{ s.last_seen_at | fmt_dt }}"><b>{{ s.last_seen_at | ago }}</b>last seen</span>
       </li>
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty">No sites yet. <a href="{{ url_for('main.site_new') }}">Create one</a> to get an API key.</p>
+    <div class="empty-inline">{{ icon('server') }}<span>No sites yet. Add one to get its API key.</span>
+      <a class="btn btn-sm" href="{{ url_for('main.site_new') }}" style="margin-left:auto">{{ icon('plus') }}Add site</a></div>
     {% endif %}
   </section>
 </div>

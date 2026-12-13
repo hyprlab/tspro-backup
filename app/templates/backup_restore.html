@@ -1,84 +1,79 @@
 {% extends "base.html" %}
 {% block title %}Remote restore · TS Pro Backup{% endblock %}
-{% block page_title %}Remote restore{% endblock %}
+{% block page_title %}<a class="crumb" href="{{ url_for('main.backups') }}">Backups</a><span class="crumb-sep">/</span><span class="title-text">Remote restore</span>{% endblock %}
 {% block content %}
+<div class="page-narrow">
 
 {% if endpoint_changed %}
-<div class="card danger-zone">
-  <div class="card-head"><h2>{{ icon('alert') }} Restore endpoint changed — verify before continuing</h2></div>
-  <p class="muted">
-    The restore endpoint for <strong>{{ site.name }}</strong> is
-    <code class="conn-val">{{ site.restore_callback_url }}</code>, which is <strong>not the endpoint
-    you last confirmed</strong> (or it was never confirmed). Anyone holding this site's API key can
-    re-register the endpoint, so a changed URL can mean a legitimate move — or an attempt to steer
-    this restore (and the private key you paste below) to a hostile server.
-  </p>
-  <p class="muted">
-    <strong>Verify out-of-band</strong> (call/message the site operator, check the TS Pro backup-target
-    settings) that <code class="conn-val">{{ expected_host }}</code> is really this site's host. To
-    proceed you must type that full hostname in the confirmation box instead of RESTORE.
-  </p>
+<div class="callout callout-danger">
+  {{ icon('alert') }}
+  <div class="callout-body">
+    <span class="callout-title">The restore endpoint changed. Verify it before you continue.</span>
+    <span>The restore endpoint for <strong>{{ site.name }}</strong> is <code>{{ site.restore_callback_url }}</code>, which is <strong>not the endpoint you last confirmed</strong> (or it was never confirmed). Anyone holding this site's API key can register a new endpoint, so a changed URL can mean a legitimate move, or an attempt to steer this restore, and the private key you paste below, to a hostile server.</span>
+    <span><strong>Verify out of band</strong> (call or message the site operator, check the TS Pro backup target settings) that <code>{{ expected_host }}</code> is really this site's host. To go ahead, type that full hostname in the confirmation box instead of RESTORE.</span>
+  </div>
 </div>
 {% endif %}
 
-<div class="card danger-zone">
-  <div class="card-head"><h2>{{ icon('alert') }} Push this backup back to the live site</h2></div>
-  <p class="muted">
-    This sends the selected backup to <strong>{{ site.name }}</strong> and asks it to
-    <strong>overwrite its current database, uploads and keys</strong> with this archive.
-    Use it for disaster recovery — corrupted data, a locked-out admin, or an accidental
-    login/IP lockout — when you can't drive a restore from the site itself. The site keeps a
-    timestamped copy of its pre-restore data, and clears login lockouts so you can sign back in.
-  </p>
-
-  <table class="kv">
-    <tr><th>Target site</th><td>{{ site.name }}</td></tr>
-    <tr><th>Restore endpoint</th><td><code class="conn-val">{{ site.restore_callback_url }}/api/v1/restore</code></td></tr>
-    <tr><th>Archive</th><td><code class="muted small">{{ backup.original_name }}</code></td></tr>
-    <tr><th>Scope</th><td><span class="badge badge-full">{{ backup.scope_label }}</span></td></tr>
-    <tr><th>Size</th><td>{{ backup.size_bytes | fmt_bytes }}</td></tr>
-    <tr><th>Created</th><td title="{{ backup.created_at | fmt_dt }}">{{ backup.created_at | ago }}</td></tr>
-    <tr><th>Encryption key</th><td>
-      {% if backup.e2ee_fingerprint %}<code class="conn-val">{{ backup.e2ee_fingerprint }}</code>
-        <span class="muted small">— the private key you paste below must match this fingerprint{% if not backup.e2ee_post_quantum %}. This is an older, X25519-only key: paste the <code>tspsk_</code> key saved before the keypair was rotated{% endif %}</span>
-        {% if site.e2ee_fingerprint and backup.e2ee_fingerprint != site.e2ee_fingerprint %}
-        <br><span class="badge badge-warn">{{ icon('alert') }} Not the site's current key</span>
-        <span class="muted small">The keypair was rotated after this backup was made, and the site accepts a remote restore only under the key it has on file now ({{ site.e2ee_fingerprint }}). To restore this one, download it and import it in TS&nbsp;Pro with the older private key.</span>
-        {% endif %}
-      {% else %}<span class="muted small">not an E2EE envelope</span>{% endif %}
-    </td></tr>
-  </table>
-
-  <form method="post" action="{{ url_for('main.backup_restore', backup_id=backup.id) }}" class="form"
-        onsubmit="return confirm('Overwrite the live site “{{ site.name }}” with this backup? This cannot be undone on the site.')">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-    <label class="field">
-      <span>Site private key <span class="req">*</span></span>
-      <textarea name="private_key" rows="3" required autocomplete="off" spellcheck="false"
-                placeholder="{{ 'tspsk2_…' if backup.e2ee_post_quantum is not sameas false else 'tspsk_…' }}"></textarea>
-      <span class="muted small">Shown once when the site's keypair was created. The site uses it to
-        decrypt the archive and to confirm it matches the public key on file. It is sent to the site
-        over the connection and never stored here.</span>
-    </label>
-
-    <label class="field">
-      {% if endpoint_changed %}
-      <span>Type the endpoint hostname <strong>{{ expected_host }}</strong> to confirm <span class="req">*</span></span>
-      <input name="confirm" type="text" required autocomplete="off" placeholder="{{ expected_host }}">
-      <span class="muted small">Required because the endpoint changed since it was last confirmed —
-        typing the hostname records that you verified it.</span>
-      {% else %}
-      <span>Type <strong>RESTORE</strong> to confirm <span class="req">*</span></span>
-      <input name="confirm" type="text" required autocomplete="off" placeholder="RESTORE">
-      {% endif %}
-    </label>
-
-    <div class="form-actions">
-      <button class="btn btn-danger" type="submit">{{ icon('refresh') }} Push restore to site</button>
-      <a class="btn btn-ghost" href="{{ url_for('main.backups') }}">Cancel</a>
-    </div>
-  </form>
+<div class="callout callout-warn">
+  {{ icon('alert') }}
+  <div class="callout-body">
+    <span class="callout-title">This overwrites the live site</span>
+    <span>The backup goes to <strong>{{ site.name }}</strong>, which replaces its <strong>current database, uploads and keys</strong> with this archive. Use it for disaster recovery (damaged data, a locked-out admin, an accidental sign-in or IP lockout) when you can't restore from the site itself. The site keeps a timestamped copy of its data from before the restore, and clears sign-in lockouts so you can get back in.</span>
+  </div>
 </div>
 
+<section class="card">
+  <div class="card-head">{{ icon('archive') }}<h2>Backup</h2></div>
+  <dl class="kv">
+    <div><dt>Target site</dt><dd><span class="cell-strong">{{ site.name }}</span></dd></div>
+    <div><dt>Restore endpoint</dt><dd><code class="code-val">{{ site.restore_callback_url }}/api/v1/restore</code></dd></div>
+    <div><dt>Archive</dt><dd><code class="code-val is-muted">{{ backup.original_name }}</code></dd></div>
+    <div><dt>Scope</dt><dd><span class="chip chip-blue">{{ backup.scope_label }}</span></dd></div>
+    <div><dt>Size</dt><dd>{{ backup.size_bytes | fmt_bytes }}</dd></div>
+    <div><dt>Created</dt><dd><span title="{{ backup.created_at | fmt_dt }}">{{ backup.created_at | ago }}</span></dd></div>
+    <div><dt>Encryption key</dt>
+    <dd>
+      {% if backup.e2ee_fingerprint %}
+        <code class="code-val">{{ backup.e2ee_fingerprint }}</code>
+        <span class="field-hint">The private key you paste below must match this fingerprint{% if not backup.e2ee_post_quantum %}. This is an older, X25519-only key: paste the <code>tspsk_</code> key saved before the keypair was rotated{% endif %}.</span>
+        {% if site.e2ee_fingerprint and backup.e2ee_fingerprint != site.e2ee_fingerprint %}
+        <span class="chip chip-amber">{{ icon('alert') }}Not the site's current key</span>
+        <span class="field-hint">The keypair was rotated after this backup was made, and the site accepts a remote restore only under the key it has on file now ({{ site.e2ee_fingerprint }}). To restore this one, download it and import it in TS&nbsp;Pro with the older private key.</span>
+        {% endif %}
+      {% else %}<span class="field-hint">Not an end-to-end encrypted envelope.</span>{% endif %}
+    </dd></div>
+  </dl>
+</section>
+
+<form method="post" action="{{ url_for('main.backup_restore', backup_id=backup.id) }}" class="card form"
+      data-confirm="Overwrite the live site “{{ site.name }}” with this backup? This cannot be undone on the site.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card-head">{{ icon('history') }}<h2>Push the restore</h2></div>
+
+  <label class="field">
+    <span class="field-label">Site private key <span class="req">*</span></span>
+    <textarea name="private_key" rows="3" required autocomplete="off" spellcheck="false"
+              placeholder="{{ 'tspsk2_…' if backup.e2ee_post_quantum is not sameas false else 'tspsk_…' }}"></textarea>
+    <span class="field-hint">Shown once when the site's keypair was created. The site uses it to decrypt the archive and to check it against the public key on file. It is sent to the site over the connection and never stored here.</span>
+  </label>
+
+  <label class="field">
+    {% if endpoint_changed %}
+    <span class="field-label">Type the endpoint hostname <code>{{ expected_host }}</code> to confirm <span class="req">*</span></span>
+    <input name="confirm" type="text" required autocomplete="off" spellcheck="false" placeholder="{{ expected_host }}">
+    <span class="field-hint">Needed because the endpoint changed since it was last confirmed. Typing the hostname records that you verified it.</span>
+    {% else %}
+    <span class="field-label">Type <strong>RESTORE</strong> to confirm <span class="req">*</span></span>
+    <input name="confirm" type="text" required autocomplete="off" spellcheck="false" placeholder="RESTORE">
+    {% endif %}
+  </label>
+
+  <div class="card-foot">
+    <a class="btn btn-quiet" href="{{ url_for('main.backups') }}">Cancel</a>
+    <button class="btn btn-danger" type="submit">{{ icon('history') }}Push restore to site</button>
+  </div>
+</form>
+
+</div>
 {% endblock %}

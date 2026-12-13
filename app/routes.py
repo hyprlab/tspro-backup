@@ -119,7 +119,7 @@ def site_new():
         session["key_reveal"] = OneTimeSecret.stash(site.id, api_key=raw_key,
                                                     privkey=privkey)
         session["key_reveal_site"] = site.id
-        flash(f"Site “{name}” created. Copy its API key and private key now — neither is shown again.", "success")
+        flash(f"Site “{name}” created. Copy its API key and private key now. Neither is shown again.", "success")
         return redirect(url_for("main.sites"))
     return render_template("site_edit.html", site=None, settings=Setting.get())
 
@@ -211,7 +211,7 @@ def site_ack_key(site_id):
     site = Site.query.get_or_404(site_id)
     site.e2ee_key_ack = True
     db.session.commit()
-    flash("Got it — we'll stop reminding you about this site's private key.", "success")
+    flash("Got it. No more reminders about this site's private key.", "success")
     return redirect(url_for("main.site_edit", site_id=site.id))
 
 
@@ -307,8 +307,8 @@ def backup_restore(backup_id):
         confirm = (request.form.get("confirm") or "").strip().lower()
         if endpoint_changed:
             if confirm != expected_host:
-                flash("The restore endpoint changed since it was last confirmed — "
-                      f"verify it out-of-band, then type its full hostname "
+                flash("The restore endpoint changed since it was last confirmed. "
+                      f"Verify it out of band, then type its full hostname "
                       f"(“{expected_host}”) to confirm.", "danger")
                 return redirect(url_for("main.backup_restore", backup_id=backup.id))
             site.ack_restore_endpoint()
@@ -330,7 +330,7 @@ def backup_restore(backup_id):
         finally:
             private_key = None
         msg = (result or {}).get("message") or "the site accepted the restore."
-        flash(f"Remote restore pushed — {msg} The site is applying the backup and "
+        flash(f"Remote restore pushed: {msg} The site is applying the backup and "
               "recycling its workers; give it a moment, then sign in there.", "success")
         return redirect(url_for("main.backups"))
 

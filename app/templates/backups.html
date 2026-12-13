@@ -3,60 +3,78 @@
 {% block page_title %}Backups{% endblock %}
 {% block content %}
 
-<form class="filters" method="get">
-  <select name="site" onchange="this.form.submit()">
+{% set _scope_opts = [('', 'All scopes'), ('full', 'Whole site'), ('frontend', 'Frontend only')] %}
+<form class="toolbar" method="get">
+  {% if sel_scope %}<input type="hidden" name="scope" value="{{ sel_scope }}">{% endif %}
+  <select name="site" onchange="this.form.submit()" aria-label="Site">
     <option value="">All sites</option>
     {% for s in sites %}
       <option value="{{ s.id }}" {{ 'selected' if sel_site == s.id }}>{{ s.name }}</option>
     {% endfor %}
   </select>
-  <select name="scope" onchange="this.form.submit()">
-    <option value="">All scopes</option>
-    <option value="full" {{ 'selected' if sel_scope == 'full' }}>Whole site</option>
-    <option value="frontend" {{ 'selected' if sel_scope == 'frontend' }}>Frontend only</option>
-  </select>
-  <noscript><button class="btn btn-ghost btn-sm" type="submit">Filter</button></noscript>
+  <nav class="seg" aria-label="Scope">
+    {% for val, label in _scope_opts %}
+      {% set _cur = (sel_scope or '') == val %}
+      <a href="{{ url_for('main.backups', site=sel_site or None, scope=val or None) }}"{% if _cur %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <noscript><button class="btn btn-sm" type="submit">Filter</button></noscript>
+  <span class="toolbar-count">{{ backups | length }} backup{{ '' if backups | length == 1 else 's' }}</span>
 </form>
 
 {% if backups %}
-<div class="card">
-  <table class="tbl">
-    <thead>
-      <tr><th>Site</th><th>Scope</th><th>Archive</th><th>Size</th><th>Security</th><th>Created</th><th></th></tr>
-    </thead>
-    <tbody>
-    {% for b in backups %}
-      <tr>
-        <td>{{ b.site.name }}</td>
-        <td><span class="badge badge-{{ 'full' if b.scope == 'full' else 'frontend' }}">{{ b.scope_label }}</span></td>
-        <td><code class="muted small">{{ b.original_name }}</code></td>
-        <td>{{ b.size_bytes | fmt_bytes }}</td>
-        <td class="sec-cell">
-          {% if b.client_encrypted %}<span class="badge badge-lock" title="Uploaded as a well-formed client-side encryption envelope{% if b.e2ee_fingerprint %} for key {{ b.e2ee_fingerprint }} ({{ 'post-quantum: X25519 with ML-KEM-1024' if b.e2ee_post_quantum else 'X25519 only, not post-quantum' }}){% endif %}. The server has no key for a public-key envelope. (Format checked at upload; the server can't cryptographically verify the contents.)">{{ icon('shield') }} Encrypted{% if b.e2ee_fingerprint %} · {{ b.e2ee_fingerprint[:19] }}{{ '…' if b.e2ee_post_quantum }}{% endif %}</span>{% endif %}
-          {% if b.e2ee_fingerprint and not b.e2ee_post_quantum %}<span class="badge badge-warn" title="Encrypted to a key from before version 2.0, which X25519 alone protects. It opens only with that older private key.">{{ icon('alert') }} Older key</span>{% endif %}
-          {% if b.encrypted_at_rest %}<span class="badge badge-lock" title="Also wrapped with this server's at-rest key">{{ icon('lock') }} At rest</span>{% endif %}
-          {% if not b.client_encrypted %}<span class="badge badge-warn" title="Not a recognized encryption envelope — treated as plaintext">{{ icon('alert') }} Not encrypted</span>{% endif %}
-        </td>
-        <td title="{{ b.created_at | fmt_dt }}">{{ b.created_at | ago }}</td>
-        <td class="row-actions">
-          <a class="btn btn-ghost btn-sm" href="{{ url_for('main.backup_download', backup_id=b.id) }}">{{ icon('download') }}</a>
-          {% if b.scope == 'full' and b.site.restore_ready %}
-          <a class="btn btn-ghost btn-sm" href="{{ url_for('main.backup_restore', backup_id=b.id) }}"
-             title="Push this backup back to the live site (remote restore)">{{ icon('refresh') }}</a>
-          {% endif %}
-          <form method="post" action="{{ url_for('main.backup_delete', backup_id=b.id) }}" class="inline-form"
-                onsubmit="return confirm('Delete this backup permanently?')">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-ghost btn-sm btn-danger-ghost" type="submit">{{ icon('trash') }}</button>
-          </form>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="card is-flush">
+  <div class="tbl-wrap">
+    <table class="tbl is-stack">
+      <thead>
+        <tr><th>Site</th><th>Scope</th><th class="hide-sm">Archive</th><th class="num">Size</th><th>Security</th><th class="num">Created</th><th class="th-actions"><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+      {% for b in backups %}
+        <tr>
+          <td class="cell-strong">{{ b.site.name }}
+            <span class="cell-sub show-stack">{{ b.size_bytes | fmt_bytes }} · <span title="{{ b.created_at | fmt_dt }}">{{ b.created_at | ago }}</span></span></td>
+          <td class="hide-stack"><span class="chip {{ 'chip-blue' if b.scope == 'full' else 'chip-purple' }}">{{ b.scope_label }}</span></td>
+          <td class="cell-file hide-sm hide-stack"><code title="{{ b.original_name }}">{{ b.original_name }}</code></td>
+          <td class="num hide-stack">{{ b.size_bytes | fmt_bytes }}</td>
+          <td class="stack-full">
+            <span class="chips">
+              <span class="chip show-stack {{ 'chip-blue' if b.scope == 'full' else 'chip-purple' }}">{{ b.scope_label }}</span>
+              {% if b.client_encrypted %}<span class="chip chip-teal" title="Uploaded as a well-formed client-side encryption envelope{% if b.e2ee_fingerprint %} for key {{ b.e2ee_fingerprint }} ({{ 'post-quantum: X25519 with ML-KEM-1024' if b.e2ee_post_quantum else 'X25519 only, not post-quantum' }}){% endif %}. The server has no key for a public-key envelope. (Format checked at upload; the server can't cryptographically verify the contents.)">{{ icon('shield') }}Encrypted</span>{% endif %}
+              {% if b.e2ee_fingerprint and not b.e2ee_post_quantum %}<span class="chip chip-amber" title="Encrypted to a key from before version 2.0, which X25519 alone protects. It opens only with that older private key.">{{ icon('alert') }}Older key</span>{% endif %}
+              {% if b.encrypted_at_rest %}<span class="chip chip-blue" title="Also wrapped with this server's at-rest key">{{ icon('lock') }}At rest</span>{% endif %}
+              {% if not b.client_encrypted %}<span class="chip chip-red" title="Not a recognized encryption envelope, so treated as plaintext">{{ icon('alert') }}Not encrypted</span>{% endif %}
+            </span>
+            {% if b.e2ee_fingerprint %}<span class="cell-sub fp" title="Key fingerprint {{ b.e2ee_fingerprint }}">{{ b.e2ee_fingerprint[:19] }}{{ '…' if b.e2ee_fingerprint | length > 19 }}</span>{% endif %}
+          </td>
+          <td class="num when hide-stack" title="{{ b.created_at | fmt_dt }}">{{ b.created_at | ago }}</td>
+          <td class="td-actions">
+            <div class="row-actions">
+              {% if b.scope == 'full' and b.site.restore_ready %}
+              <a class="icon-btn" href="{{ url_for('main.backup_restore', backup_id=b.id) }}" data-tip="Restore to site" aria-label="Push this backup back to the live site">{{ icon('history') }}</a>
+              {% endif %}
+              <a class="icon-btn" href="{{ url_for('main.backup_download', backup_id=b.id) }}" data-tip="Download" aria-label="Download">{{ icon('download') }}</a>
+              <form method="post" action="{{ url_for('main.backup_delete', backup_id=b.id) }}" data-confirm="Delete this backup permanently?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="icon-btn is-danger" type="submit" data-tip="Delete" aria-label="Delete" data-no-busy>{{ icon('trash') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% else %}
-<div class="card empty-card"><p class="empty">No backups match this filter.</p></div>
+<div class="card">
+  <div class="empty-state">
+    <span class="empty-state-icon">{{ icon('archive') }}</span>
+    <h3>{{ 'No backups match this filter' if sel_site or sel_scope else 'No backups yet' }}</h3>
+    <p>{{ 'Try another site or scope.' if sel_site or sel_scope else 'Backups appear here once a site sends its first one.' }}</p>
+    {% if sel_site or sel_scope %}<a class="btn" href="{{ url_for('main.backups') }}">Show all backups</a>{% endif %}
+  </div>
+</div>
 {% endif %}
 
 {% endblock %}

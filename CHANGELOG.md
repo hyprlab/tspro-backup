@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- **Light and dark.** The console follows the device's light or dark
+  setting. The sun and moon button in the account card switches between
+  them, and Settings > Appearance offers Follow system, Light or Dark,
+  remembered per browser.
+- Settings > About shows the version, the license and links to the release
+  notes, the source and the issue tracker.
+
+### Changed
+
+- **The console now looks like TS Pro's admin**: the same sidebar with an
+  account card at its foot, sticky page header, cards, chips, buttons,
+  toasts and sign-in screen. Settings is a two-pane window like TS Pro's,
+  with Sign-in security, Encryption, Retention and Users as separate
+  sections. Sites and Backups show their counts in the sidebar, with a dot
+  on Sites while one needs attention.
+- On a phone the sidebar becomes a drawer, and the sites and backups lists
+  turn into stacked rows instead of scrolling sideways.
+- The Backups list filters by scope with one click, and its rows keep the
+  download and delete buttons in line.
+
 ## [2.0.0] - 2026-12-12
 
 ### Added
@@ -17,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   today can't be opened by a future quantum computer. New sites and every
   keypair rotation get such a key. The private key is still one short
   string; the fingerprint is now 40 hex digits. Needs TS Pro 4.0 or newer
-  on the portal.
+  on TS Pro.
 - A site with a key from before this version is marked **older key** in the
   console, with the steps to rotate it; its backups are marked the same way.
 - The upload gate refuses a backup encrypted to a key other than the site's
@@ -316,7 +338,7 @@ are safe and automatic**, with three one-time effects noted below.
 ## [1.0.0] - 2026-06-01
 
 First public release. An off-site, zero-knowledge backup server for
-[Trusted Servants Pro](https://github.com/hyprlab): TS Pro portals push
+[Trusted Servants Pro](https://github.com/hyprlab): TS Pro installs push
 their backup archives here over an authenticated HTTP API, and this server
 stores them under a grandfather-father-son retention policy with a web
 console to manage it all.

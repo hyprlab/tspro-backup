@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .crypto import init_fernet, reencrypt_legacy_secrets
-from .models import AdminUser, Setting, db
+from .models import AdminUser, Backup, Setting, Site, db
 from .version import __version__
 
 login_manager = LoginManager()
@@ -366,12 +366,24 @@ def _register_jinja(app):
         # The settings modal lives in base.html on every authenticated page;
         # only an admin needs the user list, so skip the query otherwise.
         console_users = []
-        if current_user.is_authenticated and current_user.is_admin():
-            console_users = AdminUser.query.order_by(AdminUser.username).all()
+        nav = {}
+        if current_user.is_authenticated:
+            if current_user.is_admin():
+                console_users = AdminUser.query.order_by(AdminUser.username).all()
+            # Sidebar counts, and a dot on Sites while one needs attention
+            # (private key not confirmed saved, or a pre-2.0 key).
+            sites = Site.query.all()
+            nav = {
+                "sites": len(sites),
+                "backups": Backup.query.count(),
+                "attention": sum(1 for s in sites if s.e2ee_public_key
+                                 and (not s.e2ee_key_ack or not s.e2ee_post_quantum)),
+            }
         return {
             "app_version": __version__,
             "settings": Setting.get(),
             "console_users": console_users,
+            "nav_counts": nav,
             "now": datetime.utcnow(),
             "icon": lambda name: ICONS.get(name, ""),
         }

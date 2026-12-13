@@ -1,40 +1,29 @@
 {% extends "base.html" %}
 {% block title %}Sign in · TS Pro Backup{% endblock %}
 {% block body %}
-<div class="auth-wrap">
-  <div class="auth-card">
-    <div class="auth-brand">
-      <span class="auth-logo" role="img" aria-label="Trusted Servants Pro"
-            style="--logo: url('{{ url_for('static', filename='img/logo_tspro_white.svg') }}');"></span>
-      <p class="auth-tag">Backup</p>
-      <p class="muted">Sign in to manage your backups</p>
-    </div>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for cat, msg in messages %}
-          <div class="flash flash-{{ cat }}">{{ msg }}</div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
-
-    <form method="post" class="form">
+<div class="auth">
+  {% include "_auth_art.html" %}
+  <div class="auth-panel">
+    <form method="post" class="auth-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label>Username
-        <input name="username" type="text" autocomplete="username" autofocus required>
-      </label>
-      <label>Password
-        <input name="password" type="password" autocomplete="current-password" required>
-      </label>
+      <div class="auth-form-head">
+        <h2>Sign in</h2>
+        <p>Manage your sites and their backups.</p>
+      </div>
+      <label class="field"><span class="field-label">Username <span class="req">*</span></span>
+        <input name="username" type="text" autocomplete="username" autofocus required></label>
+      <label class="field"><span class="field-label">Password <span class="req">*</span></span>
+        <input name="password" type="password" autocomplete="current-password" required></label>
       {% if settings and settings.turnstile_enabled and settings.turnstile_site_key %}
-      <div class="cf-turnstile auth-turnstile" data-sitekey="{{ settings.turnstile_site_key }}" data-theme="dark"></div>
+      <div class="cf-turnstile auth-turnstile" data-sitekey="{{ settings.turnstile_site_key }}" data-theme="auto"></div>
       {% endif %}
       <button type="submit" class="btn btn-primary btn-block">Sign in</button>
     </form>
     {% if settings and settings.turnstile_enabled and settings.turnstile_site_key %}
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     {% endif %}
+    <p class="auth-foot">Ver. {{ app_version }}</p>
   </div>
-  <p class="auth-foot muted">TS Pro Backup · off-site backup storage · v{{ app_version }}</p>
 </div>
+{% include "_flashes.html" %}
 {% endblock %}

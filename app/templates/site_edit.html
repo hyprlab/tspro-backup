@@ -1,232 +1,213 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit site' if site else 'New site' }} · TS Pro Backup{% endblock %}
-{% block page_title %}{{ site.name if site else 'New site' }}{% endblock %}
+{% block title %}{{ site.name if site else 'New site' }} · TS Pro Backup{% endblock %}
+{% block page_title %}<a class="crumb" href="{{ url_for('main.sites') }}">Sites</a><span class="crumb-sep">/</span><span class="title-text">{{ site.name if site else 'New site' }}</span>{% endblock %}
+{% block topbar_actions %}
+  {% if site %}<a class="btn" href="{{ url_for('main.backups', site=site.id) }}">{{ icon('archive') }}Backups <span class="seg-count">{{ site.backups | length }}</span></a>{% endif %}
+{% endblock %}
 {% block content %}
+{% set _admin = current_user.is_admin() %}
 
-{% if site and site.e2ee_public_key and not site.e2ee_post_quantum %}
-<div class="card e2ee-reminder">
-  <div class="card-head"><h2>{{ icon('alert') }} This site's encryption key is not post-quantum</h2></div>
-  <p class="muted">The key for <strong>{{ site.name }}</strong> was created before version 2.0 and rests on X25519 alone. Backups encrypted to it could be read by anyone who keeps a copy and later has a quantum computer able to break X25519. A new keypair adds ML-KEM-1024, so both would have to be broken. To move this site to one:</p>
-  <ol class="muted small">
-    <li>Update TS Pro on that portal to 4.0 or newer. An older TS Pro cannot use the new key and its backups would stop.</li>
-    <li>Press <strong>Rotate encryption keypair</strong> below and save the new private key. Keep the old private key too.</li>
-    <li>In TS Pro, open the backup target and press <strong>Test connection</strong> so it adopts the new key.</li>
-    <li>Run a backup.</li>
-  </ol>
-  <p class="muted small">Backups already stored here stay as they are: they open only with the old private key, and stay X25519-only until retention removes them or you delete them.</p>
-</div>
-{% endif %}
-
-{% if site and site.e2ee_public_key and not site.e2ee_key_ack %}
-<div class="card e2ee-reminder">
-  <div class="card-head"><h2>{{ icon('alert') }} Save this site's private key</h2></div>
-  <p class="muted">The private key for <strong>{{ site.name }}</strong> was shown only once, when its keypair was created. It's the <strong>only</strong> thing that can decrypt this site's backups, and this server never keeps a copy — if it wasn't saved, the stored backups are unrecoverable.</p>
-  <ul class="muted small">
-    <li>Saved it (e.g. in a password manager)? Dismiss this reminder below.</li>
-    <li>Didn't save it? <strong>Rotate the encryption keypair</strong> below to generate a fresh one and copy it this time.</li>
-  </ul>
-  <form method="post" action="{{ url_for('main.site_ack_key', site_id=site.id) }}" class="inline-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn btn-primary" type="submit">{{ icon('check') }} I've saved the private key</button>
-  </form>
-</div>
-{% endif %}
-
-<form method="post" class="card form"
+{% macro site_form() %}
+<form method="post" class="site-form" id="site-form"
       action="{{ url_for('main.site_edit', site_id=site.id) if site else url_for('main.site_new') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-  <label class="field">
-    <span>Site name <span class="req">*</span></span>
-    <input name="name" type="text" value="{{ site.name if site else '' }}" required placeholder="e.g. Downtown Intergroup">
-  </label>
+  <section class="card form">
+    <div class="card-head">{{ icon('server') }}<h2>Site</h2></div>
+    <label class="field">
+      <span class="field-label">Name <span class="req">*</span></span>
+      <input name="name" type="text" value="{{ site.name if site else '' }}" required placeholder="e.g. Downtown Intergroup" {{ 'autofocus' if not site }}>
+    </label>
+    <label class="setting-row">
+      <span class="setting-row-text"><span class="setting-row-title">Enabled</span>
+        <span class="setting-row-desc">Accept backups sent with this site's API key.</span></span>
+      <span class="switch"><input type="checkbox" name="enabled" value="1" {{ 'checked' if (site.enabled if site else True) }}><span class="switch-track"><span class="switch-thumb"></span></span></span>
+    </label>
+  </section>
 
-  <label class="check">
-    <input type="checkbox" name="enabled" value="1" {{ 'checked' if (site.enabled if site else True) }}>
-    <span>Enabled — accept backups from this site's API key</span>
-  </label>
-
-  <fieldset class="fieldset">
-    <legend>{{ icon('clock') }} Retention</legend>
-    <p class="muted">How many recent backups to keep, per scope. Leave a box blank to inherit the
-      server default (shown as placeholder). 0 disables that tier. The newest backup in each kept
-      day / week / month / year is retained; the rest are pruned automatically after each upload.</p>
+  <section class="card form">
+    <div class="card-head">{{ icon('clock') }}<h2>Retention</h2></div>
+    <p class="card-lead">How many backups to keep, per scope: the newest in each kept day, week, month and year, pruned after each upload. Leave a box blank to use the server default (shown faintly). 0 turns a tier off.</p>
     <div class="grid-4">
-      <label class="field"><span>Days</span>
-        <input name="keep_daily" type="number" min="0" value="{{ site.keep_daily if site and site.keep_daily is not none else '' }}" placeholder="{{ settings.keep_daily }}"></label>
-      <label class="field"><span>Weeks</span>
-        <input name="keep_weekly" type="number" min="0" value="{{ site.keep_weekly if site and site.keep_weekly is not none else '' }}" placeholder="{{ settings.keep_weekly }}"></label>
-      <label class="field"><span>Months</span>
-        <input name="keep_monthly" type="number" min="0" value="{{ site.keep_monthly if site and site.keep_monthly is not none else '' }}" placeholder="{{ settings.keep_monthly }}"></label>
-      <label class="field"><span>Years</span>
-        <input name="keep_yearly" type="number" min="0" value="{{ site.keep_yearly if site and site.keep_yearly is not none else '' }}" placeholder="{{ settings.keep_yearly }}"></label>
+      <label class="tier"><input name="keep_daily" type="number" min="0" value="{{ site.keep_daily if site and site.keep_daily is not none else '' }}" placeholder="{{ settings.keep_daily }}" aria-label="Days"><span class="tier-label">Days</span></label>
+      <label class="tier"><input name="keep_weekly" type="number" min="0" value="{{ site.keep_weekly if site and site.keep_weekly is not none else '' }}" placeholder="{{ settings.keep_weekly }}" aria-label="Weeks"><span class="tier-label">Weeks</span></label>
+      <label class="tier"><input name="keep_monthly" type="number" min="0" value="{{ site.keep_monthly if site and site.keep_monthly is not none else '' }}" placeholder="{{ settings.keep_monthly }}" aria-label="Months"><span class="tier-label">Months</span></label>
+      <label class="tier"><input name="keep_yearly" type="number" min="0" value="{{ site.keep_yearly if site and site.keep_yearly is not none else '' }}" placeholder="{{ settings.keep_yearly }}" aria-label="Years"><span class="tier-label">Years</span></label>
     </div>
-  </fieldset>
+  </section>
 
-  <fieldset class="fieldset">
-    <legend>{{ icon('shield') }} End-to-end encryption</legend>
-    <label class="field">
-      <span>Require this site's uploads to be encrypted before they arrive</span>
-      <select name="require_e2ee" {{ 'disabled' if not current_user.is_admin() }}>
-        {% set e2 = site.require_e2ee if site else none %}
-        <option value="inherit" {{ 'selected' if e2 is none }}>Inherit server default ({{ 'Required' if settings.require_e2ee else 'Optional' }})</option>
-        <option value="on" {{ 'selected' if e2 is true }}>Required — reject unencrypted uploads</option>
-        <option value="off" {{ 'selected' if e2 is false }}>Optional — allow unencrypted uploads</option>
-      </select>
-      {% if not current_user.is_admin() %}<span class="muted small">Only admins can change encryption policy.</span>{% endif %}
-    </label>
-  </fieldset>
+  <section class="card form">
+    <div class="card-head">{{ icon('shield') }}<h2>Encryption policy</h2>{% if not current_user.is_admin() %}<span class="card-head-meta">Admins only</span>{% endif %}</div>
+    <div class="grid-2">
+      <label class="field">
+        <span class="field-label">End-to-end encryption</span>
+        <select name="require_e2ee" {{ 'disabled' if not current_user.is_admin() }}>
+          {% set e2 = site.require_e2ee if site else none %}
+          <option value="inherit" {{ 'selected' if e2 is none }}>Server default ({{ 'Required' if settings.require_e2ee else 'Optional' }})</option>
+          <option value="on" {{ 'selected' if e2 is true }}>Required: refuse unencrypted uploads</option>
+          <option value="off" {{ 'selected' if e2 is false }}>Optional: accept unencrypted uploads</option>
+        </select>
+        <span class="field-hint">Whether this site's uploads must be encrypted before they arrive.</span>
+      </label>
+      <label class="field">
+        <span class="field-label">Encryption at rest</span>
+        <select name="encrypt_at_rest" {{ 'disabled' if not current_user.is_admin() }}>
+          {% set ev = site.encrypt_at_rest if site else none %}
+          <option value="inherit" {{ 'selected' if ev is none }}>Server default ({{ 'On' if settings.encrypt_at_rest else 'Off' }})</option>
+          <option value="on" {{ 'selected' if ev is true }}>Always on</option>
+          <option value="off" {{ 'selected' if ev is false }}>Always off</option>
+        </select>
+        <span class="field-hint">Also wrap stored files with a server key. Not end-to-end.</span>
+      </label>
+    </div>
+  </section>
 
-  <fieldset class="fieldset">
-    <legend>{{ icon('lock') }} Server-side encryption at rest</legend>
+  <section class="card form">
+    <div class="card-head">{{ icon('pin') }}<h2>Restore callback pin</h2>{% if not current_user.is_admin() %}<span class="card-head-meta">Admins only</span>{% endif %}</div>
     <label class="field">
-      <span>Also wrap this site's stored blobs with a server-held key (not end-to-end)</span>
-      <select name="encrypt_at_rest" {{ 'disabled' if not current_user.is_admin() }}>
-        {% set ev = site.encrypt_at_rest if site else none %}
-        <option value="inherit" {{ 'selected' if ev is none }}>Inherit server default ({{ 'On' if settings.encrypt_at_rest else 'Off' }})</option>
-        <option value="on" {{ 'selected' if ev is true }}>Always on</option>
-        <option value="off" {{ 'selected' if ev is false }}>Always off</option>
-      </select>
-      {% if not current_user.is_admin() %}<span class="muted small">Only admins can change encryption policy.</span>{% endif %}
-    </label>
-  </fieldset>
-
-  <fieldset class="fieldset">
-    <legend>{{ icon('refresh') }} Remote-restore callback pin</legend>
-    <label class="field">
-      <span>Pin the expected restore callback host (optional)</span>
-      <input name="restore_url_pinned" type="text" {{ 'disabled' if not current_user.is_admin() }}
+      <span class="field-label">Expected restore host <span class="muted" style="font-weight:500">(optional)</span></span>
+      <input name="restore_url_pinned" type="text" {{ 'disabled' if not current_user.is_admin() }} spellcheck="false" autocomplete="off"
              value="{{ site.restore_url_pinned or '' if site else '' }}" placeholder="e.g. portal.example.org">
-      <span class="muted small">The site registers its restore endpoint using only its API key, so a
-        leaked key could re-point restores (and the private key you paste during one) at another
-        server. Pinning a host here makes this server reject any registration for a different host.
-        Leave blank to allow the site to move freely (changes still require re-confirmation at
-        restore time).</span>
-      {% if not current_user.is_admin() %}<span class="muted small">Only admins can change the pinned host.</span>{% endif %}
+      <span class="field-hint">The site registers its restore endpoint with its API key alone, so a leaked key could point restores, and the private key typed during one, at another server. With a host pinned, this server refuses a registration for any other host. Leave blank to let the site move; a changed endpoint still has to be confirmed at restore time.</span>
     </label>
-  </fieldset>
-
-  <div class="form-actions">
-    <button class="btn btn-primary" type="submit">{{ 'Save changes' if site else 'Create site' }}</button>
-    <a class="btn btn-ghost" href="{{ url_for('main.sites') }}">Cancel</a>
-  </div>
+    <div class="card-foot">
+      <a class="btn btn-quiet" href="{{ url_for('main.sites') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if site else 'Create site' }}</button>
+    </div>
+  </section>
 </form>
+{% endmacro %}
 
-{% if site %}
+{% if not site %}
+<div class="page-narrow">
+  <div class="callout callout-info">{{ icon('info') }}<div class="callout-body"><p>Creating the site issues its API key and an encryption keypair. Both are shown once, right after you create it.</p></div></div>
+  {{ site_form() }}
+</div>
+{% else %}
 {% include "_key_modal.html" %}
-<div class="card">
-  <div class="card-head"><h2>{{ icon('link') }} Connection details</h2></div>
-  <p class="muted">Configure a <strong>TS Pro Backup</strong> target in this portal's Backups settings with:</p>
-  <table class="kv kv-conn">
-    <tr><th>API endpoint</th><td><code class="conn-val copyable" role="button" tabindex="0" data-copy="{{ request.url_root }}api/v1" data-tip="Click to copy" aria-label="Copy API endpoint">{{ request.url_root }}api/v1</code></td></tr>
-    <tr><th>API key</th><td><code class="conn-val muted">{{ site.api_key_prefix }}…</code> <span class="muted small">(rotate to reveal a fresh one)</span></td></tr>
-    <tr><th>Site ID</th><td><code class="conn-val">{{ site.id }}</code></td></tr>
-    <tr><th>Encryption key</th><td>
-      {% if site.e2ee_public_key %}<code class="conn-val copyable" role="button" tabindex="0" data-copy="{{ site.e2ee_fingerprint }}" data-tip="Click to copy" aria-label="Copy encryption fingerprint">{{ site.e2ee_fingerprint }}</code> <span class="muted small">(public-key fingerprint — confirm this matches in TS&nbsp;Pro)</span>
-        <br><span class="muted small">{{ 'Post-quantum: X25519 with ML-KEM-1024' if site.e2ee_post_quantum else 'X25519 only, not post-quantum: rotate the keypair (see above)' }}</span>
-      {% else %}<span class="muted small">none — rotate to generate one</span>{% endif %}
-    </td></tr>
-  </table>
-  <p class="muted small">The client encrypts each backup to this site's public key; only the private key (shown once at creation) can decrypt it. This server never holds the private key.</p>
-  {% if current_user.is_admin() %}
-  <div class="inline-form">
-    <form method="post" action="{{ url_for('main.site_rotate_key', site_id=site.id) }}" class="inline-form"
-          onsubmit="return confirm('Rotate the API key? The current key will stop working immediately.')">
+
+{% if site.e2ee_public_key and not site.e2ee_post_quantum %}
+<div class="callout callout-warn">
+  {{ icon('alert') }}
+  <div class="callout-body">
+    <span class="callout-title">This site's encryption key is not post-quantum</span>
+    <span>The key for <strong>{{ site.name }}</strong> was created before version 2.0 and rests on X25519 alone. Anyone who keeps a copy of its backups and later has a quantum computer able to break X25519 could read them. A new keypair adds ML-KEM-1024, so both would have to be broken. To move this site to one:</span>
+    <ol>
+      <li>Update TS Pro on that portal to 4.0 or newer. An older TS Pro cannot use the new key and its backups would stop.</li>
+      <li>Press <strong>Rotate encryption keypair</strong> under Connection and save the new private key. Keep the old private key too.</li>
+      <li>In TS Pro, open the backup target and press <strong>Test connection</strong> so it adopts the new key.</li>
+      <li>Run a backup.</li>
+    </ol>
+    <span>Backups already stored here stay as they are: they open only with the old private key, and stay X25519-only until retention removes them or you delete them.</span>
+  </div>
+</div>
+{% endif %}
+
+{% if site.e2ee_public_key and not site.e2ee_key_ack %}
+<div class="callout callout-warn">
+  {{ icon('key') }}
+  <div class="callout-body">
+    <span class="callout-title">Save this site's private key</span>
+    <span>The private key for <strong>{{ site.name }}</strong> was shown once, when its keypair was created. It is the <strong>only</strong> thing that can decrypt this site's backups and this server never keeps a copy, so if it wasn't saved the stored backups are unrecoverable. Saved it, in a password manager for example? Confirm below. Didn't? Rotate the keypair to get a fresh one, and copy it this time.</span>
+    <form method="post" action="{{ url_for('main.site_ack_key', site_id=site.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="btn btn-ghost" type="submit">{{ icon('refresh') }} Rotate API key</button>
-    </form>
-    <form method="post" action="{{ url_for('main.site_rotate_keypair', site_id=site.id) }}" class="inline-form"
-          onsubmit="return confirm('Rotate the encryption keypair? New backups use the new key. Keep the OLD private key to decrypt backups already stored here. The portal must run TS Pro 4.0 or newer to use the new key.')">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="btn btn-ghost" type="submit">{{ icon('refresh') }} Rotate encryption keypair</button>
+      <button class="btn btn-primary btn-sm" type="submit">{{ icon('check') }}I've saved the private key</button>
     </form>
   </div>
-  {% else %}
-  <p class="muted small">Rotating keys is an admin-only action.</p>
-  {% endif %}
-</div>
-
-<div class="card">
-  <div class="card-head"><h2>{{ icon('refresh') }} Remote restore</h2></div>
-  <p class="muted">Out-of-band recovery: push a stored whole-site backup back into this
-    site if its data is corrupted or its admin is locked out. The site must opt in (in its
-    TS&nbsp;Pro backup-target settings) and register a callback URL + token with this server.</p>
-  <table class="kv">
-    <tr><th>Status</th><td>
-      {% if site.restore_ready %}<span class="badge badge-lock">{{ icon('check') }} Enabled &amp; paired</span>
-      {% elif site.restore_enabled %}<span class="badge badge-warn">{{ icon('alert') }} Enabled, awaiting registration</span>
-      {% else %}<span class="badge badge-warn">Not enabled by the site</span>{% endif %}
-    </td></tr>
-    {% if site.restore_callback_url %}<tr><th>Callback URL</th><td><code class="conn-val">{{ site.restore_callback_url }}</code>
-      {% if site.restore_endpoint_changed %}<span class="badge badge-warn">{{ icon('alert') }} not yet confirmed</span>{% endif %}
-    </td></tr>{% endif %}
-    {% if site.restore_url_pinned %}<tr><th>Pinned host</th><td><code class="conn-val">{{ site.restore_url_pinned }}</code></td></tr>{% endif %}
-    <tr><th>Last registered</th><td title="{{ site.restore_registered_at | fmt_dt }}">{{ site.restore_registered_at | ago }}{% if site.restore_registered_ip %} <span class="muted small">from {{ site.restore_registered_ip }}</span>{% endif %}</td></tr>
-  </table>
-  <p class="muted small">⚠️ The site (re)registers this endpoint using only its API key. If that key
-    ever leaks, rotate it <strong>and</strong> re-verify the callback URL above before running any
-    restore — a stolen key can silently re-point where restores (and the private key typed during
-    one) are sent.</p>
-  {% if site.restore_ready %}
-  <p class="muted small">Restore a specific backup from the <a href="{{ url_for('main.backups', site=site.id, scope='full') }}">Backups</a> list — you'll be asked for this site's private key and a typed confirmation.</p>
-  {% else %}
-  <p class="muted small">To enable: in this site's TS&nbsp;Pro install, open the backup target for this server,
-    turn on “Allow remote restore”, set the portal's public URL, and save / test the connection. It will
-    then register here automatically.</p>
-  {% endif %}
-</div>
-
-{% if current_user.is_admin() %}
-<div class="card danger-zone">
-  <div class="card-head"><h2>{{ icon('alert') }} Danger zone</h2></div>
-  <p class="muted">Deleting this site permanently removes it and all {{ site.backups | length }} stored backup(s).</p>
-  <form method="post" action="{{ url_for('main.site_delete', site_id=site.id) }}"
-        onsubmit="return confirm('Delete this site and ALL its backups? This cannot be undone.')">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn btn-danger" type="submit">{{ icon('trash') }} Delete site</button>
-  </form>
 </div>
 {% endif %}
-{% endif %}
 
-<script>
-(function(){
-  function copyText(text){
-    // navigator.clipboard only exists in a secure context (HTTPS or
-    // localhost); fall back to a hidden textarea over plain-HTTP LAN.
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text);
-    }
-    return new Promise(function(resolve, reject){
-      var ta = document.createElement('textarea');
-      ta.value = text; ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed'; ta.style.top = '-9999px';
-      document.body.appendChild(ta); ta.focus(); ta.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
-      ok ? resolve() : reject(new Error('copy command failed'));
-    });
-  }
-  document.querySelectorAll('.copyable[data-copy]').forEach(function(el){
-    var def = el.getAttribute('data-tip') || 'Click to copy';
-    var t;
-    function fire(){
-      copyText(el.getAttribute('data-copy')).then(function(){
-        el.setAttribute('data-tip', 'Copied!'); el.classList.add('copied');
-      }).catch(function(){
-        el.setAttribute('data-tip', 'Press Ctrl+C');
-      }).then(function(){
-        clearTimeout(t);
-        t = setTimeout(function(){ el.setAttribute('data-tip', def); el.classList.remove('copied'); }, 1500);
-      });
-    }
-    el.addEventListener('click', fire);
-    el.addEventListener('keydown', function(e){
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fire(); }
-    });
-  });
-})();
-</script>
+<div class="page-grid">
+  <div>{{ site_form() }}</div>
+
+  <div>
+    <section class="card">
+      <div class="card-head">{{ icon('link') }}<h2>Connection</h2></div>
+      <p class="card-lead">In this portal's TS&nbsp;Pro, add a <strong>TS Pro Backup</strong> target under Backups with:</p>
+      <dl class="kv">
+        <div><dt>API endpoint</dt>
+        <dd><button type="button" class="code-val copyable" data-copy="{{ request.url_root }}api/v1" data-tip="Click to copy" aria-label="Copy API endpoint">{{ request.url_root }}api/v1 {{ icon('copy') }}</button></dd></div>
+        <div><dt>API key</dt>
+        <dd><code class="code-val is-muted">{{ site.api_key_prefix }}…</code><span class="field-hint">Rotate to reveal a fresh one.</span></dd></div>
+        <div><dt>Site ID</dt>
+        <dd><code class="code-val">{{ site.id }}</code></dd></div>
+        <div><dt>Encryption key</dt>
+        <dd>
+          {% if site.e2ee_public_key %}
+          <button type="button" class="code-val copyable" data-copy="{{ site.e2ee_fingerprint }}" data-tip="Click to copy" aria-label="Copy encryption fingerprint">{{ site.e2ee_fingerprint }} {{ icon('copy') }}</button>
+          {% if site.e2ee_post_quantum %}<span class="chip chip-teal">{{ icon('shield-check') }}Post-quantum</span>
+          {% else %}<span class="chip chip-amber">{{ icon('alert') }}X25519 only</span>{% endif %}
+          <span class="field-hint">Public-key fingerprint. Check that TS&nbsp;Pro shows the same.</span>
+          {% else %}<span class="field-hint">None yet. Rotate the keypair to create one.</span>{% endif %}
+        </dd></div>
+      </dl>
+      <div class="card-foot">
+        {% if _admin %}
+        <span class="card-foot-note">The private key never touches this server.</span>
+        <form method="post" action="{{ url_for('main.site_rotate_key', site_id=site.id) }}"
+              data-confirm="Rotate the API key? The current key stops working immediately.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm" type="submit">{{ icon('refresh') }}Rotate API key</button>
+        </form>
+        <form method="post" action="{{ url_for('main.site_rotate_keypair', site_id=site.id) }}"
+              data-confirm="Rotate the encryption keypair? New backups use the new key. Keep the OLD private key to decrypt backups already stored here. The portal must run TS Pro 4.0 or newer to use the new key.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm" type="submit">{{ icon('refresh') }}Rotate encryption keypair</button>
+        </form>
+        {% else %}
+        <span class="card-foot-note">Rotating keys is for admins.</span>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">{{ icon('history') }}<h2>Remote restore</h2>
+        <span class="card-head-actions">
+          {% if site.restore_ready %}<span class="chip chip-green">{{ icon('check') }}Paired</span>
+          {% elif site.restore_enabled %}<span class="chip chip-amber">Awaiting registration</span>
+          {% else %}<span class="chip">Off</span>{% endif %}
+        </span>
+      </div>
+      <p class="card-lead">Out-of-band recovery: push a stored whole-site backup back into this site when its data is damaged or its admin is locked out. The site opts in from its TS&nbsp;Pro backup target, which registers a callback URL and token here.</p>
+      <dl class="kv">
+        {% if site.restore_callback_url %}
+        <div><dt>Callback URL</dt>
+        <dd><code class="code-val">{{ site.restore_callback_url }}</code>
+          {% if site.restore_endpoint_changed %}<span class="chip chip-amber">{{ icon('alert') }}Not yet confirmed</span>{% endif %}</dd></div>
+        {% endif %}
+        {% if site.restore_url_pinned %}
+        <div><dt>Pinned host</dt>
+        <dd><code class="code-val">{{ site.restore_url_pinned }}</code></dd></div>
+        {% endif %}
+        <div><dt>Registered</dt>
+        <dd><span title="{{ site.restore_registered_at | fmt_dt }}">{{ site.restore_registered_at | ago }}</span>{% if site.restore_registered_ip %}<span class="field-hint">from {{ site.restore_registered_ip }}</span>{% endif %}</dd></div>
+      </dl>
+      {% if site.restore_ready %}
+      <div class="callout callout-warn" style="margin-top:14px">{{ icon('alert') }}<div class="callout-body"><p>The site registers this endpoint with its API key alone. If the key ever leaks, rotate it <strong>and</strong> check the callback URL again before any restore: a stolen key can quietly redirect restores, and the private key typed during one.</p></div></div>
+      <div class="card-foot">
+        <span class="card-foot-note">You'll need the private key and a typed confirmation.</span>
+        <a class="btn btn-sm" href="{{ url_for('main.backups', site=site.id, scope='full') }}">{{ icon('archive') }}Choose a backup</a>
+      </div>
+      {% else %}
+      <p class="field-hint" style="margin-top:12px">To turn it on: in this site's TS&nbsp;Pro, open the backup target for this server, turn on <strong>Allow remote restore</strong>, set the portal's public URL, then save and test the connection. It registers here on its own.</p>
+      {% endif %}
+    </section>
+
+    {% if _admin %}
+    <section class="card is-danger">
+      <div class="card-head">{{ icon('trash') }}<h2>Delete site</h2></div>
+      <p class="card-lead" style="margin-bottom:0">Removes the site and all {{ site.backups | length }} of its stored backups, permanently.</p>
+      <div class="card-foot">
+        <form method="post" action="{{ url_for('main.site_delete', site_id=site.id) }}"
+              data-confirm="Delete this site and ALL its backups? This cannot be undone.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-danger" type="submit">{{ icon('trash') }}Delete site</button>
+        </form>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 
 {% endblock %}

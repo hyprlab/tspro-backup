@@ -1,0 +1,8 @@
+{# Flash messages as toasts, top right (TS Pro's). app.js dismisses successes. #}
+<div class="flashes" role="status" aria-live="polite">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash flash-{{ cat }}"><span class="flash-text">{{ msg }}</span><button type="button" class="flash-close" aria-label="Dismiss">{{ icon('x') }}</button></div>
+    {% endfor %}
+  {% endwith %}
+</div>

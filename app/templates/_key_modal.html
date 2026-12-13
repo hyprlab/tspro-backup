@@ -1,109 +1,65 @@
-{# Secret-reveal modal. Shown once when `new_key` (API key) and/or
-   `new_privkey` (E2EE private key) are in context — after creating a site
-   or rotating one of its secrets. Self-contained: markup + wiring script.
-   Closing removes it from the DOM. Neither secret is recoverable later. #}
+{# One-time secret reveal. Shown when `new_key` (API key) and/or
+   `new_privkey` (E2EE private key) are in context, after creating a site or
+   rotating one of its secrets. Closing takes it out of the page
+   (data-remove-on-close); neither secret can be shown again. #}
 {% if new_key or new_privkey %}
-<div class="modal-overlay" id="key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title">
-  <div class="modal-card key-modal-card">
-    <button type="button" class="modal-close" data-key-modal-close aria-label="Close">{{ icon('x') }}</button>
+<div class="modal is-open key-modal" id="key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" data-remove-on-close>
+  <div class="modal-backdrop"></div>
+  <div class="modal-panel" tabindex="-1">
     <div class="modal-head">
-      <span class="modal-icon">{{ icon('key') }}</span>
-      <h2 id="key-modal-title" class="modal-title">
-        {% if new_key and new_privkey %}Site credentials{% elif new_key %}New API key{% else %}New encryption key{% endif %}
-      </h2>
-      <p class="muted modal-sub">Copy {{ 'these' if new_key and new_privkey else 'this' }} now — shown only once. Paste into the matching TS&nbsp;Pro backup target.</p>
+      {{ icon('key') }}
+      <h2 id="key-modal-title">{% if new_key and new_privkey %}Site credentials{% elif new_key %}New API key{% else %}New encryption key{% endif %}</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">{{ icon('x') }}</button>
     </div>
 
     <div class="modal-body">
-    <div class="key-label">{{ icon('link') }} API endpoint</div>
-    <div class="key-box"><code id="new-endpoint">{{ request.url_root }}api/v1</code></div>
-    <p class="muted small" style="margin:.4rem 0 0">Point the TS&nbsp;Pro backup target here.</p>
-    <div class="modal-actions" style="margin-bottom:1rem">
-      <button type="button" class="btn btn-ghost" data-copy-target="new-endpoint">{{ icon('copy') }} Copy endpoint</button>
-    </div>
+      <div class="callout callout-warn">
+        {{ icon('alert') }}
+        <div class="callout-body">
+          <span class="callout-title">Copy {{ 'these' if new_key and new_privkey else 'this' }} now. {{ 'They are' if new_key and new_privkey else 'It is' }} shown only once.</span>
+          <span>Paste into the matching backup target in TS&nbsp;Pro.</span>
+        </div>
+      </div>
 
-    {% if new_key %}
-    <div class="key-label">{{ icon('key') }} API key</div>
-    <div class="key-box"><code id="new-key">{{ new_key }}</code></div>
-    <p class="muted small" style="margin:.4rem 0 0">Authenticates uploads — stored here only as a hash.</p>
-    <div class="modal-actions" style="margin-bottom:1rem">
-      <button type="button" class="btn btn-ghost" data-copy-target="new-key">{{ icon('copy') }} Copy API key</button>
-    </div>
-    {% endif %}
+      <div class="secret">
+        <div class="secret-head">{{ icon('link') }} API endpoint</div>
+        <div class="secret-box"><code id="new-endpoint">{{ request.url_root }}api/v1</code>
+          <button type="button" class="btn" data-copy-target="new-endpoint">{{ icon('copy') }}<span data-copy-label>Copy</span></button></div>
+        <p class="secret-note">Point the TS&nbsp;Pro backup target here.</p>
+      </div>
 
-    {% if new_fingerprint %}
-    <div class="key-label">{{ icon('shield') }} Encryption key fingerprint</div>
-    <div class="key-box"><code id="new-fingerprint">{{ new_fingerprint }}</code></div>
-    <p class="muted small" style="margin:.4rem 0 0">Confirm this matches the public-key fingerprint shown in TS&nbsp;Pro.</p>
-    <div class="modal-actions" style="margin-bottom:1rem">
-      <button type="button" class="btn btn-ghost" data-copy-target="new-fingerprint">{{ icon('copy') }} Copy fingerprint</button>
-    </div>
-    {% endif %}
+      {% if new_key %}
+      <div class="secret">
+        <div class="secret-head">{{ icon('key') }} API key</div>
+        <div class="secret-box"><code id="new-key">{{ new_key }}</code>
+          <button type="button" class="btn" data-copy-target="new-key">{{ icon('copy') }}<span data-copy-label>Copy</span></button></div>
+        <p class="secret-note">Authenticates uploads. This server keeps only a hash of it.</p>
+      </div>
+      {% endif %}
 
-    {% if new_privkey %}
-    <div class="key-label">{{ icon('lock') }} Private key</div>
-    <div class="key-box"><code id="new-privkey">{{ new_privkey }}</code></div>
-    <p class="muted small" style="margin:.4rem 0 0">Decrypts backups at restore; this server never keeps it.</p>
-    <p class="muted small" style="margin:.4rem 0 0">⚠️ Store this somewhere safe (a password manager). If you lose it, every backup encrypted to this site becomes <strong>permanently unrecoverable</strong> — that is what makes the storage zero-knowledge.</p>
-    <div class="modal-actions" style="margin-bottom:.5rem">
-      <button type="button" class="btn btn-ghost" data-copy-target="new-privkey">{{ icon('copy') }} Copy private key</button>
-    </div>
-    {% endif %}
+      {% if new_fingerprint %}
+      <div class="secret">
+        <div class="secret-head">{{ icon('shield') }} Encryption key fingerprint</div>
+        <div class="secret-box"><code id="new-fingerprint">{{ new_fingerprint }}</code>
+          <button type="button" class="btn" data-copy-target="new-fingerprint">{{ icon('copy') }}<span data-copy-label>Copy</span></button></div>
+        <p class="secret-note">Check that it matches the public-key fingerprint TS&nbsp;Pro shows.</p>
+      </div>
+      {% endif %}
+
+      {% if new_privkey %}
+      <div class="secret">
+        <div class="secret-head">{{ icon('lock') }} Private key</div>
+        <div class="secret-box"><code id="new-privkey">{{ new_privkey }}</code>
+          <button type="button" class="btn" data-copy-target="new-privkey">{{ icon('copy') }}<span data-copy-label>Copy</span></button></div>
+        <p class="secret-note">Decrypts this site's backups at restore. This server never keeps it: store it somewhere safe, such as a password manager. If it is lost, every backup encrypted to this site is <strong>permanently unrecoverable</strong>. That is what makes the storage zero-knowledge.</p>
+      </div>
+      {% endif %}
     </div>
 
     <div class="modal-foot">
-      <div class="modal-actions">
-        <button type="button" class="btn btn-primary" data-key-modal-close>Done</button>
-      </div>
+      <span class="modal-foot-note">Closing this hides {{ 'them' if new_key and new_privkey else 'it' }} for good.</span>
+      <button type="button" class="btn btn-primary" data-close data-autofocus>Done</button>
     </div>
   </div>
 </div>
-<script>
-(function(){
-  var m = document.getElementById('key-modal');
-  if (!m) return;
-  document.body.classList.add('modal-open');
-  function close(){ m.remove(); document.body.classList.remove('modal-open'); document.removeEventListener('keydown', onKey); }
-  function onKey(e){ if (e.key === 'Escape') close(); }
-  m.querySelectorAll('[data-key-modal-close]').forEach(function(b){ b.addEventListener('click', close); });
-  m.addEventListener('mousedown', function(e){ if (e.target === m) close(); });
-  document.addEventListener('keydown', onKey);
-  function copyText(text){
-    // navigator.clipboard only exists in a secure context (HTTPS or
-    // localhost). Over plain-HTTP LAN access it's undefined, so fall back
-    // to a hidden-textarea + execCommand('copy').
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text);
-    }
-    return new Promise(function(resolve, reject){
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-9999px';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      ta.setSelectionRange(0, ta.value.length);
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
-      ok ? resolve() : reject(new Error('copy command failed'));
-    });
-  }
-  m.querySelectorAll('[data-copy-target]').forEach(function(copy){
-    copy.addEventListener('click', function(){
-      var orig = copy.innerHTML;
-      var el = document.getElementById(copy.getAttribute('data-copy-target'));
-      copyText(el ? el.textContent : '').then(function(){
-        copy.textContent = 'Copied!';
-        setTimeout(function(){ copy.innerHTML = orig; }, 1500);
-      }).catch(function(){
-        copy.textContent = 'Press Ctrl+C';
-        setTimeout(function(){ copy.innerHTML = orig; }, 2000);
-      });
-    });
-  });
-})();
-</script>
 {% endif %}

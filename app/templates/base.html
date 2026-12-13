@@ -1,67 +1,85 @@
 <!doctype html>
-<html lang="en" data-theme="default">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}TS Pro Backup{% endblock %}</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon_bk.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/favicon_bk.png') }}">
+  <script>
+    /* Light or dark before the first paint: this browser's choice, else the device's. */
+    (function () {
+      var p = null;
+      try { p = localStorage.getItem('tspb-theme'); } catch (e) {}
+      var dark = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=app_version) }}">
   {% block head_extra %}{% endblock %}
 </head>
 <body>
 {% block body %}
-<div class="shell">
-  <aside class="sidebar">
-    <div class="sidebar-brand">
-      <span class="brand-logo" role="img" aria-label="Trusted Servants Pro"
-            style="--logo: url('{{ url_for('static', filename='img/logo_tspro_white.svg') }}');"></span>
-      <span class="brand-sub">Backup</span>
-    </div>
-    <nav class="sidebar-nav">
-      {% set _ep = request.endpoint %}
-      <a href="{{ url_for('main.dashboard') }}" class="nav-link {{ 'active' if _ep == 'main.dashboard' }}">{{ icon('dashboard') }}<span>Dashboard</span></a>
-      <a href="{{ url_for('main.sites') }}" class="nav-link {{ 'active' if _ep and _ep.startswith('main.site') }}">{{ icon('server') }}<span>Sites</span></a>
-      <a href="{{ url_for('main.backups') }}" class="nav-link {{ 'active' if _ep == 'main.backups' }}">{{ icon('archive') }}<span>Backups</span></a>
+{% set _ep = request.endpoint or '' %}
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="TS Pro Backup, dashboard">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/favicon_bk.png') }}" alt="">
+      <span class="brand-name"><b>TS Pro</b><span>Backup</span></span>
+    </a>
+    <nav class="side-nav" aria-label="Console">
+      <a class="side-item{% if _ep == 'main.dashboard' %} is-active{% endif %}" href="{{ url_for('main.dashboard') }}"{% if _ep == 'main.dashboard' %} aria-current="page"{% endif %}>
+        <span class="side-item-icon">{{ icon('home') }}</span><span class="side-item-label">Dashboard</span>
+      </a>
+      <div class="side-group">Storage</div>
+      {% set _on_sites = _ep.startswith('main.site') %}
+      <a class="side-item{% if _on_sites %} is-active{% endif %}" href="{{ url_for('main.sites') }}"{% if _on_sites %} aria-current="page"{% endif %}>
+        <span class="side-item-icon">{{ icon('server') }}</span><span class="side-item-label">Sites</span>
+        {% if nav_counts.attention %}<span class="side-warn" title="{{ nav_counts.attention }} site{{ 's' if nav_counts.attention != 1 }} need{{ '' if nav_counts.attention != 1 else 's' }} attention"></span>{% endif %}
+        <span class="side-item-count">{{ nav_counts.sites }}</span>
+      </a>
+      {% set _on_backups = _ep.startswith('main.backup') %}
+      <a class="side-item{% if _on_backups %} is-active{% endif %}" href="{{ url_for('main.backups') }}"{% if _on_backups %} aria-current="page"{% endif %}>
+        <span class="side-item-icon">{{ icon('archive') }}</span><span class="side-item-label">Backups</span>
+        <span class="side-item-count">{{ nav_counts.backups }}</span>
+      </a>
     </nav>
-    <div class="sidebar-foot">
-      {% if current_user.is_authenticated %}
-      <div class="sidebar-user">
-        <span class="su-avatar">{{ icon('user') }}</span>
-        <span class="su-name">{{ current_user.username }}</span>
-        <span class="su-role">{{ current_user.role_label }}</span>
-        <button type="button" class="su-gear" data-open-settings title="Settings" aria-label="Settings">{{ icon('settings') }}</button>
+    <div class="sidebar-footer">
+      {# The account, as a card (TS Pro's): who is signed in, then light or
+         dark, Settings and Sign out. #}
+      <div class="user-card">
+        <div class="user-card-who" title="{{ current_user.username }}">
+          <span class="avatar" aria-hidden="true">{{ current_user.username[:1] | upper }}</span>
+          <span class="user-card-meta">
+            <span class="user-card-name">{{ current_user.username }}</span>
+            <span class="user-card-role">{{ current_user.role_label }}</span>
+          </span>
+        </div>
+        <button type="button" class="user-card-btn" data-theme-toggle data-tip="Light or dark" aria-label="Switch between light and dark">
+          <span class="theme-icon-light">{{ icon('sun') }}</span><span class="theme-icon-dark">{{ icon('moon') }}</span>
+        </button>
+        <button type="button" class="user-card-btn" data-open-settings data-tip="Settings" aria-label="Settings">{{ icon('settings') }}</button>
+        <form action="{{ url_for('auth.logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="user-card-btn" data-tip="Sign out" aria-label="Sign out" data-no-busy>{{ icon('logout') }}</button>
+        </form>
       </div>
-      {% endif %}
-      <form action="{{ url_for('auth.logout') }}" method="post" class="logout-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="nav-link"
-                style="background:none;border:0;width:100%;cursor:pointer;font:inherit;text-align:left">{{ icon('logout') }}<span>Sign out</span></button>
-      </form>
-      <div class="sidebar-ver">Ver. {{ app_version }}</div>
     </div>
   </aside>
+  <div class="sidebar-scrim" aria-hidden="true"></div>
 
-  <main class="main">
+  <main class="content">
     <header class="topbar">
-      <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
-      <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+      <button type="button" class="menu-btn" id="menu-toggle" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
+      <h1>{% block page_title %}{% endblock %}</h1>
+      <div class="top-actions">{% block topbar_actions %}{% endblock %}</div>
     </header>
-
-    <div class="flashes">
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for cat, msg in messages %}
-          <div class="flash flash-{{ cat }}">{{ msg }}</div>
-        {% endfor %}
-      {% endwith %}
-    </div>
-
-    <div class="content">
-      {% block content %}{% endblock %}
-    </div>
+    {% block content %}{% endblock %}
   </main>
 </div>
+{% include "_flashes.html" %}
 {% if current_user.is_authenticated %}{% include "_settings_modal.html" %}{% endif %}
 {% endblock %}
+<script src="{{ url_for('static', filename='js/app.js', v=app_version) }}"></script>
 </body>
 </html>
