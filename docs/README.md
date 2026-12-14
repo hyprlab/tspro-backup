@@ -5,6 +5,7 @@ this directory is listed below; `tools/check-docs.py` fails if one is not.
 
 | File | What is in it |
 | --- | --- |
+| [FEATURES.md](FEATURES.md) | Everything the server does |
 | [DOCUMENTATION.md](DOCUMENTATION.md) | Installing, configuration, TLS, upgrading, backing up the server |
 | [API.md](API.md) | The `/api/v1` protocol TS Pro speaks |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the pieces fit together, the encryption layers, and why |
@@ -17,7 +18,7 @@ this directory is listed below; `tools/check-docs.py` fails if one is not.
 
 | What you have | Where it goes |
 | --- | --- |
-| A feature worth pitching | The README's feature list, only if it displaces a bullet already there |
+| A feature worth pitching | [FEATURES.md](FEATURES.md), and the README's feature list only if it displaces a bullet already there |
 | How to set something up or run it | [DOCUMENTATION.md](DOCUMENTATION.md) |
 | A change to the wire protocol | [API.md](API.md) |
 | A design decision and its reasoning | [ARCHITECTURE.md](ARCHITECTURE.md) |
