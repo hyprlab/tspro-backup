@@ -239,6 +239,7 @@ It serves on <http://localhost:8000> with plain-HTTP development cookies.
 | `TSPB_LOGIN_WINDOW_MINUTES` | `15` | The lockout's sliding window. |
 | `TSPB_MEM_LIMIT` | `2g` | Container memory limit (compose only). |
 | `TSPB_DEBUG` | `0` | `1` for plain-HTTP development cookies. |
+| `TSPB_RESTORE_ALLOW_PRIVATE` | `0` | `1` lets remote restore reach a TS Pro on a private, loopback or CGNAT address, such as one on the same LAN. Link-local addresses are refused even then. |
 | `TSPB_FLASK_DEBUG` | `0` | `1` for the Werkzeug debugger (loopback development only). |
 
 > If you use encryption at rest, **back up `TSPB_REST_PASSPHRASE` (or

@@ -88,7 +88,8 @@ def _restore_fixture(app, callback_url):
         return site_id, b.id
 
 
-def test_unconfirmed_endpoint_requires_hostname_not_restore(app, logged_in):
+def test_unconfirmed_endpoint_requires_hostname_not_restore(app, logged_in, monkeypatch):
+    monkeypatch.setenv("TSPB_RESTORE_ALLOW_PRIVATE", "1")  # loopback test server
     srv = HTTPServer(("127.0.0.1", 0), _OkSite)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{srv.server_address[1]}"
@@ -121,7 +122,8 @@ def test_unconfirmed_endpoint_requires_hostname_not_restore(app, logged_in):
     srv.shutdown()
 
 
-def test_reregistered_url_re_triggers_confirmation(app, client, logged_in):
+def test_reregistered_url_re_triggers_confirmation(app, client, logged_in, monkeypatch):
+    monkeypatch.setenv("TSPB_RESTORE_ALLOW_PRIVATE", "1")  # loopback test server
     srv = HTTPServer(("127.0.0.1", 0), _OkSite)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{srv.server_address[1]}"

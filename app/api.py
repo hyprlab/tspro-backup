@@ -31,7 +31,7 @@ from flask import (Blueprint, current_app, g, jsonify, request, send_file)
 from sqlalchemy import func
 
 from .models import (SCOPE_FULL, SCOPES, Backup, Setting, Site, db)
-from . import pubkey, restenc, storage
+from . import netguard, pubkey, restenc, storage
 
 bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -386,6 +386,17 @@ def register():
         # primitive and never legitimate for a site's own base URL.
         if parts.username or parts.password or "@" in parts.netloc:
             return jsonify(ok=False, error="callback_url must not contain credentials"), 400
+        # The API key alone may not aim restores at the server's own network.
+        try:
+            netguard.check_host(parts.hostname, parts.port or 443)
+        except ValueError:
+            return jsonify(ok=False, error="callback_url has an invalid port"), 400
+        except netguard.NonPublicHost as e:
+            current_app.logger.warning(
+                "site %s (%s) tried to register restore callback host %r, which "
+                "is not a public address, rejected (ip %s)",
+                site.id, site.name, parts.hostname, request.remote_addr)
+            return jsonify(ok=False, error=f"callback_url host {e}"), 400
         # Admin pinned the expected restore host: the API key alone may not
         # move the callback anywhere else.
         pinned = (site.restore_url_pinned or "").strip().lower()

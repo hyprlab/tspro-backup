@@ -66,9 +66,11 @@ def _make_backup(app, site_id, data=b"backup-bytes"):
         return b.id
 
 
-def test_redirect_is_refused_and_leaks_nothing(app):
+def test_redirect_is_refused_and_leaks_nothing(app, monkeypatch):
     from app import restore_push
     from app.models import Backup, Site, db
+
+    monkeypatch.setenv("TSPB_RESTORE_ALLOW_PRIVATE", "1")  # loopback test servers
 
     target = _serve(_Recorder)
     redirector = _serve(_Redirector)

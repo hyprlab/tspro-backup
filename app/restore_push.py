@@ -25,8 +25,10 @@ is the ``TSPEPK01`` envelope; the site decrypts it with the private key.
 import os
 import re
 import uuid
+from urllib.parse import urlsplit
 
 from . import storage
+from .netguard import NonPublicHost, check_host, guarded_session
 
 # Match the upload side's default chunk size so a body-size-limited proxy
 # (e.g. Cloudflare's 100 MiB cap) in front of the *site* can't reject the
@@ -117,7 +119,16 @@ def push_restore(app, site, backup, private_key, *, timeout=120):
         raise RestorePushError("no restore token on file for this site; re-pair the site")
     headers = {"X-Restore-Token": token}
     filename = _clean_filename(backup.original_name or f"backup-{backup.id}.bin")
-    sess = requests.Session()
+    try:
+        parts = urlsplit(base)
+        check_host(parts.hostname or "", parts.port or 443)
+    except ValueError as e:
+        raise RestorePushError(f"the site's callback URL is not valid: {e}") from e
+    except NonPublicHost as e:
+        raise RestorePushError(f"refusing to push a restore to {e}") from e
+    # The check above gives a clear error early; the session repeats it on
+    # every connection, against the address it actually connects to.
+    sess = guarded_session()
 
     path, is_temp = storage.open_for_download(app, backup)
     try:
@@ -127,6 +138,8 @@ def push_restore(app, site, backup, private_key, *, timeout=120):
                                  backup.scope, private_key, timeout)
         return _push_single(sess, base, headers, path, filename,
                             backup.scope, private_key, timeout)
+    except NonPublicHost as e:
+        raise RestorePushError(f"refusing to push a restore to {e}") from e
     except requests.Timeout as e:
         raise RestorePushError(
             "timed out waiting for the site — it may still be applying the "

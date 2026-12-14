@@ -15,7 +15,7 @@ backups. The API is stateless and has no CSRF check.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/ping` | Auth check and capabilities: scopes, retention, encryption at rest, `require_e2ee`, `e2ee_alg`, `e2ee_public_key`, `e2ee_post_quantum`, `remote_restore`. |
-| `POST` | `/api/v1/register` | The site publishes its public base URL (`callback_url`), a `restore_token` and `restore_enabled`, for remote restore. Idempotent. |
+| `POST` | `/api/v1/register` | The site publishes its public base URL (`callback_url`), a `restore_token` and `restore_enabled`, for remote restore. Idempotent. A host that resolves to a non-public address is refused unless the server sets `TSPB_RESTORE_ALLOW_PRIVATE=1`. |
 | `POST` | `/api/v1/backups` | Single-shot upload: multipart `file`, `scope` (`full` or `frontend`), optional `note`. |
 | `POST` | `/api/v1/backups/chunk` | One part of a chunked upload: `upload_id` (a client UUID), `chunk_index`, `total_chunks`, `chunk`. |
 | `POST` | `/api/v1/backups/finalize` | Reassemble the chunks and store them: `upload_id`, `scope`, `filename`, `total_chunks`, optional `note`. |

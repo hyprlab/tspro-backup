@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Security
+
+- Remote restore refuses a TS Pro callback address that resolves to a
+  loopback, private or link-local address, when the site registers and on
+  every connection the restore makes. Set `TSPB_RESTORE_ALLOW_PRIVATE=1` to
+  restore a TS Pro on your own network; link-local addresses stay refused.
+
 ## [2.1.1] - 2026-12-13
 
 ### Changed
