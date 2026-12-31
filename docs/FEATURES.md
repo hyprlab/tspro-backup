@@ -82,10 +82,10 @@ evicts your whole-site backups.
   new site's API key and private key are shown once.
 - **Backups**: browse every stored backup, filtered by site and scope, and
   download, delete or restore one.
-- **Settings**: change your password, Cloudflare Turnstile, end-to-end
-  encryption and encryption at rest, the default retention, users, and About
-  with the version, the license and links to the release notes, the source
-  and the issue tracker.
+- **Settings**: your account photo and password, Cloudflare Turnstile,
+  end-to-end encryption and encryption at rest, the default retention, users,
+  and About with the version, the license and links to the release notes, the
+  source and the issue tracker.
 
 ## Sign-in and users
 

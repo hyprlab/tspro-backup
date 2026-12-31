@@ -18,6 +18,7 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta
 
+from flask import url_for
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError
@@ -53,6 +54,16 @@ class AdminUser(UserMixin, db.Model):
     # (get_id) and checked in the user loader, so changing the password
     # invalidates all other live sessions and remember-me cookies.
     session_epoch = db.Column(db.Integer, nullable=False, default=0)
+    # The account photo (app/avatars.py), read only when it is served, and a
+    # tag of its content that versions its URL.
+    avatar = db.deferred(db.Column(db.LargeBinary))
+    avatar_tag = db.Column(db.String(12))
+
+    @property
+    def avatar_url(self):
+        if not self.avatar_tag:
+            return None
+        return url_for("avatars.photo", uid=self.id, v=self.avatar_tag)
 
     def set_password(self, raw):
         # Pin the KDF explicitly so the work factor doesn't silently change

@@ -1,16 +1,18 @@
 {# Settings, TS Pro's two-pane window: the section list on the left, the
    open section on the right. Opened from the gear in the sidebar's account
-   card. Appearance, Password and About are for everyone; the server
+   card. The Account sections and About are for everyone; the server
    sections and Users are admin-only. Forms post with fetch and report in a
    toast, so the window never reloads.
 
    The three server sections share one form (display: contents), because
    /settings saves every server field at once: a section posted alone would
    clear the switches in the others. #}
+{% from "_avatar.html" import avatar %}
 {% set _admin = current_user.is_admin() %}
 {% set _repo = 'https://github.com/hyprlab/tspro-backup' %}
 {% set _nav = [
   ('Account', [
+    ('profile', 'Profile', 'user', True),
     ('appearance', 'Appearance', 'sun', True),
     ('password', 'Password', 'key', True),
   ]),
@@ -38,7 +40,7 @@
           {% if _visible %}
             {% if group %}<div class="settings-group" role="presentation">{{ group }}</div>{% else %}<div class="settings-sep" role="presentation"></div>{% endif %}
             {% for key, label, ic, _everyone in _visible %}
-            <button type="button" class="settings-tab{% if key == 'appearance' %} is-active{% endif %}" data-tab="{{ key }}" role="tab" aria-selected="{{ 'true' if key == 'appearance' else 'false' }}">
+            <button type="button" class="settings-tab{% if key == 'profile' %} is-active{% endif %}" data-tab="{{ key }}" role="tab" aria-selected="{{ 'true' if key == 'profile' else 'false' }}">
               {{ icon(ic) }}<span class="settings-tab-label">{{ label }}</span><span class="settings-tab-chev">{{ icon('chevron-right') }}</span>
             </button>
             {% endfor %}
@@ -50,13 +52,28 @@
     <div class="settings-main">
       <div class="modal-head">
         <button type="button" class="icon-btn is-plain settings-back" aria-label="Back to settings">{{ icon('arrow-left') }}</button>
-        <h2 class="settings-pane-title">Appearance</h2>
+        <h2 class="settings-pane-title">Profile</h2>
         <button type="button" class="icon-btn" data-close aria-label="Close">{{ icon('x') }}</button>
       </div>
       <div class="settings-body">
 
+        {# ── Profile (own) ──────────────────────────────────────────── #}
+        <section class="settings-pane is-active" data-pane="profile" role="tabpanel">
+          <div class="card">
+            <div class="card-head">{{ icon('user') }}<h2>Account photo</h2></div>
+            <div class="photo-picker" id="photo-picker" data-save-url="{{ url_for('avatars.save') }}" data-remove-url="{{ url_for('avatars.remove') }}">
+              {{ avatar(current_user, mine=true, cls="avatar avatar-lg") }}
+              <span class="photo-picker-text"><span class="user-card-name">{{ current_user.username }}</span>
+                <span class="user-card-role">{{ current_user.role_label }}</span></span>
+              <button type="button" class="btn" data-photo-choose>Choose a photo</button>
+              <button type="button" class="btn btn-quiet" data-photo-clear{% if not current_user.avatar_url %} hidden{% endif %}>Remove</button>
+              <input type="file" accept="image/*" aria-label="Account photo" hidden>
+            </div>
+          </div>
+        </section>
+
         {# ── Appearance ─────────────────────────────────────────────── #}
-        <section class="settings-pane is-active" data-pane="appearance" role="tabpanel">
+        <section class="settings-pane" data-pane="appearance" role="tabpanel">
           <div class="card">
             <div class="card-head">{{ icon('sun') }}<h2>Light or dark</h2></div>
             <p class="card-lead">Follow system matches your device and switches with it. The sun and moon button in the account card switches between light and dark. The choice is kept in this browser.</p>
@@ -160,7 +177,7 @@
             <div class="user-list" id="user-list" data-delete-url="{{ url_for('main.user_delete', uid=0) }}">
               {% for u in console_users %}
               <div class="user-row" data-user-id="{{ u.id }}">
-                <span class="avatar" aria-hidden="true">{{ u.username[:1] | upper }}</span>
+                {{ avatar(u, mine=u.id == current_user.id) }}
                 <span class="user-row-text">
                   <span class="user-row-name">{{ u.username }}</span>
                   {% if u.id == current_user.id %}<span class="you-tag">You</span>{% endif %}

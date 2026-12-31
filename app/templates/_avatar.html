@@ -1,0 +1,6 @@
+{# A person's photo over the initial of their name, which shows when they have
+   none or it can't be loaded. `mine` marks the signed-in person's own, which
+   account.js redraws when they change it. #}
+{% macro avatar(user, mine=false, cls="avatar") -%}
+<span class="{{ cls }}" aria-hidden="true"{% if mine %} data-my-avatar{% endif %}>{{ user.username[:1] | upper }}{% if user.avatar_url %}<img src="{{ user.avatar_url }}" alt="">{% endif %}</span>
+{%- endmacro %}

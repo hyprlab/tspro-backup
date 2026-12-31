@@ -133,9 +133,11 @@ def create_app():
     from .auth import bp as auth_bp
     from .routes import bp as main_bp
     from .api import bp as api_bp
+    from .avatars import bp as avatars_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(api_bp)
+    app.register_blueprint(avatars_bp)
     # TS Pro instances authenticate with an API key, not a session cookie —
     # the API is stateless, so exempt it from form-CSRF entirely.
     csrf.exempt(api_bp)
@@ -345,6 +347,8 @@ def _migrate_sqlite(db):
             add("admin_user", "role", "role VARCHAR(16) DEFAULT 'admin'")
             add("admin_user", "must_change_password", "must_change_password BOOLEAN DEFAULT 0")
             add("admin_user", "session_epoch", "session_epoch INTEGER DEFAULT 0")
+            add("admin_user", "avatar", "avatar BLOB")
+            add("admin_user", "avatar_tag", "avatar_tag VARCHAR(12)")
         if "site" in existing:
             add("site", "require_e2ee", "require_e2ee BOOLEAN")
             add("site", "encrypt_at_rest", "encrypt_at_rest BOOLEAN")

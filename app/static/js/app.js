@@ -210,12 +210,14 @@
     openModal(sm);
   });
 
+  var csrf = (sm.querySelector('input[name=csrf_token]') || {}).value || '';
   function postForm(url, body) {
-    return fetch(url, { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+    return fetch(url, { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch', 'X-CSRFToken': csrf } })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, j: j }; });
       });
   }
+  window.tspbSettings = { post: postForm, toast: showToast };
   sm.querySelectorAll('.ajax-form').forEach(function (form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -236,7 +238,6 @@
   });
 
   var list = document.getElementById('user-list');
-  var csrf = (sm.querySelector('input[name=csrf_token]') || {}).value || '';
   function addUserRow(u) {
     var tpl = document.getElementById('user-row-tpl');
     if (!list || !tpl) return;
@@ -259,8 +260,7 @@
       if (!btn) return;
       if (!window.confirm('Delete this user? They will no longer be able to sign in.')) return;
       var id = btn.getAttribute('data-del-user');
-      var fd = new FormData(); fd.append('csrf_token', csrf);
-      postForm(list.getAttribute('data-delete-url').replace('/0/', '/' + id + '/'), fd).then(function (res) {
+      postForm(list.getAttribute('data-delete-url').replace('/0/', '/' + id + '/')).then(function (res) {
         if (res.ok) {
           var row = list.querySelector('[data-user-id="' + id + '"]'); if (row) row.remove();
           var n = document.getElementById('user-count'); if (n) n.textContent = list.children.length + ' total';

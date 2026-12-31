@@ -177,6 +177,9 @@ code { font-family: var(--mono); font-size: .88em; }
 .user-card-who { display: flex; align-items: center; gap: var(--gap-sm); flex: 1 1 auto; min-width: 0; padding: 2px; margin-right: var(--gap-3xs); }
 .avatar { width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center;
   background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; font-weight: 700; }
+/* The photo covers the initial, which shows if it can't be loaded. */
+.avatar:has(img) { position: relative; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .user-card .avatar { width: 32px; height: 32px; border-radius: 26%; font-size: var(--fs-sm); }
 .user-card-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .user-card-name, .user-card-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -611,6 +614,11 @@ body.modal-open { overflow: hidden; }
   font-size: var(--fs-sm); font-weight: 500; box-shadow: 0 8px 28px rgba(0,0,0,.16);
   opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity 180ms ease, transform 180ms ease; }
 .settings-toast.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+
+/* Profile: the account photo and what changes it. */
+.photo-picker { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-md); }
+.avatar-lg { width: 64px; height: 64px; border-radius: 26%; font-size: var(--fs-2xl); }
+.photo-picker-text { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; margin-left: 4px; line-height: 1.4; }
 
 /* Users in Settings: one row per account (TS Pro's All users). */
 .user-list { border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; }

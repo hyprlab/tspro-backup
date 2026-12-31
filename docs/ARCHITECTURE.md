@@ -7,19 +7,22 @@ Backup" backup target that speaks this server's [API](API.md).
 ## The app
 
 A Flask app factory (`app/__init__.py`, `create_app`) with SQLAlchemy on
-SQLite, served by gunicorn in one container. Three blueprints:
+SQLite, served by gunicorn in one container. The blueprints:
 
 | Blueprint | File | What it does |
 |---|---|---|
 | `auth` | `app/auth.py` | Console sign-in and sign-out, the forced password change, Cloudflare Turnstile |
 | `main` | `app/routes.py` | The web console: dashboard, sites, backups, remote restore, settings, accounts. Session cookies through Flask-Login |
+| `avatars` | `app/avatars.py` | Account photos: saving, removing and serving them |
 | `api` | `app/api.py` | `/api/v1`, the protocol TS Pro speaks. Authenticated by a per-site API key and CSRF-exempt, because it is stateless |
 
 ## Models
 
 In `app/models.py`:
 
-- `AdminUser`: a console account, `admin` or `user`.
+- `AdminUser`: a console account, `admin` or `user`. Its photo is a small
+  JPEG on the row. The browser crops and scales it, so the server has no image
+  library; it accepts only a JPEG of at most 512 by 512 pixels.
 - `Setting`: one row (id 1) with the Turnstile configuration, the
   encryption-at-rest switch and the default retention.
 - `Site`: one connected TS Pro install. The API key is stored as a SHA-256

@@ -20,6 +20,7 @@
 </head>
 <body>
 {% block body %}
+{% from "_avatar.html" import avatar %}
 {% set _ep = request.endpoint or '' %}
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -49,7 +50,7 @@
          dark, Settings and Sign out. #}
       <div class="user-card">
         <div class="user-card-who" title="{{ current_user.username }}">
-          <span class="avatar" aria-hidden="true">{{ current_user.username[:1] | upper }}</span>
+          {{ avatar(current_user, mine=true) }}
           <span class="user-card-meta">
             <span class="user-card-name">{{ current_user.username }}</span>
             <span class="user-card-role">{{ current_user.role_label }}</span>
@@ -86,5 +87,6 @@
 {% if current_user.is_authenticated %}{% include "_settings_modal.html" %}{% endif %}
 {% endblock %}
 <script src="{{ url_for('static', filename='js/app.js', v=app_version) }}"></script>
+{% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='js/account.js', v=app_version) }}"></script>{% endif %}
 </body>
 </html>
