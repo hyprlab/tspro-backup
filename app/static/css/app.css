@@ -200,6 +200,8 @@ code { font-family: var(--mono); font-size: .88em; }
   transition: opacity 280ms cubic-bezier(.55,0,.85,.4), transform 280ms cubic-bezier(.55,0,.85,.4), visibility 280ms; }
 @keyframes signout-in { from { opacity: 0; transform: translateY(28px); } }
 @media (prefers-reduced-motion: reduce) { .signout-ask:is(:popover-open, :not(:popover-open)) { animation: none; transition: none; } }
+/* The buttons' tooltips would show behind it. */
+.sidebar-footer:has(.signout-ask:popover-open) [data-tip]::after { opacity: 0; }
 .signout-ask p { flex: 1 1 100%; font-size: var(--fs-sm); font-weight: 600; text-align: center; }
 .signout-ask .btn { flex: 1 1 0; }
 .theme-icon-light, .theme-icon-dark { display: none; }
@@ -620,6 +622,22 @@ body.modal-open { overflow: hidden; }
 .avatar-lg { width: 64px; height: 64px; border-radius: 26%; font-size: var(--fs-2xl); }
 .photo-picker-text { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; margin-left: 4px; line-height: 1.4; }
 
+/* Two-factor. An element marked data-mfa-show is there only while the card
+   or row around it is in one of those states. */
+[data-mfa="on"] [data-mfa-show]:not([data-mfa-show~="on"]),
+[data-mfa="pending"] [data-mfa-show]:not([data-mfa-show~="pending"]),
+[data-mfa="off"] [data-mfa-show]:not([data-mfa-show~="off"]) { display: none; }
+.mfa-setup { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--gap-3xl); }
+.mfa-steps { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-2xl); }
+/* White in the dark theme too: a camera needs the contrast. */
+.mfa-qr { display: block; flex: none; width: 188px; height: 188px; background: #fff; border: 1px solid var(--border); border-radius: var(--r-lg); }
+.mfa-secret { letter-spacing: .08em; }
+.mfa-code { font-family: var(--mono); letter-spacing: .2em; }
+.mfa-steps .mfa-code { width: 11em; }
+.mfa-codes { list-style: none; margin: 0 0 16px; padding: 0; max-width: 420px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-sm); }
+.mfa-codes li { padding: 6px 8px; text-align: center; border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--code-bg); color: var(--code-text); font-family: var(--mono); font-size: var(--fs-sm); letter-spacing: .06em; user-select: all; }
+
 /* Users in Settings: one row per account (TS Pro's All users). */
 .user-list { border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; }
 .user-row { display: flex; align-items: center; gap: var(--gap-lg); padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--panel); }
@@ -627,6 +645,7 @@ body.modal-open { overflow: hidden; }
 .user-row .avatar { width: 36px; height: 36px; font-size: var(--fs-sm); background: var(--brand-soft); color: var(--access); }
 .user-row-text { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--gap-sm); flex-wrap: wrap; }
 .user-row-name { font-weight: 650; }
+.user-row-mfa { flex: 0 0 32px; height: 32px; }
 .you-tag { font-size: var(--fs-2xs); font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: var(--r-pill); padding: 0 7px; line-height: 1.6; }
 .role-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-md); }
 .role-opt { position: relative; display: flex; gap: var(--gap-md); padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-lg);
@@ -681,6 +700,9 @@ body.modal-open { overflow: hidden; }
 .auth-form input { border-radius: var(--r-lg); }
 .auth-link { align-self: center; background: none; border: 0; padding: 0; font: inherit; font-size: var(--fs-sm); color: var(--muted); cursor: pointer; }
 .auth-link:hover { color: var(--text); text-decoration: underline; }
+.auth-form .mfa-qr { align-self: center; }
+.auth-form .mfa-codes { margin: 0; }
+.auth-after { margin-top: 18px; }
 .auth-foot { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-size: var(--fs-xs); color: var(--muted); }
 .auth-turnstile { display: flex; justify-content: center; min-height: 65px; }
 .auth .flashes { top: 16px; }

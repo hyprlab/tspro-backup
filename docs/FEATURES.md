@@ -82,13 +82,17 @@ evicts your whole-site backups.
   new site's API key and private key are shown once.
 - **Backups**: browse every stored backup, filtered by site and scope, and
   download, delete or restore one.
-- **Settings**: your account photo and password, Cloudflare Turnstile,
+- **Settings**: your account photo, password and two-factor sign-in, Turnstile,
   end-to-end encryption and encryption at rest, the default retention, users,
   and About with the version, the license and links to the release notes, the
   source and the issue tracker.
 
 ## Sign-in and users
 
+- Two-factor sign-in with any authenticator app (2FAS, Aegis, Google
+  Authenticator, 1Password), and ten recovery codes that each work once. New
+  admins must have it and set it up at their first sign-in; an admin can
+  require it of anyone else, or reset it for someone who lost their phone.
 - Lockout per username and per IP, a forced password change on first sign-in,
   optional Cloudflare Turnstile, and sessions invalidated on a password
   change.

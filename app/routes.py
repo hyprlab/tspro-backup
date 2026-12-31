@@ -414,12 +414,14 @@ def user_create():
         return jsonify(ok=False, error="Password must be at least 8 characters"), 400
     if AdminUser.query.filter(db.func.lower(AdminUser.username) == username.lower()).first():
         return jsonify(ok=False, error=f"A user named “{username}” already exists"), 400
-    u = AdminUser(username=username, role=role)
+    # Admins must have two-factor; others when an admin asks it of them.
+    u = AdminUser(username=username, role=role, mfa_required=role == "admin")
     u.set_password(password)
     db.session.add(u)
     db.session.commit()
     return jsonify(ok=True, message=f"User “{username}” added",
-                   user={"id": u.id, "username": u.username, "role": u.role})
+                   user={"id": u.id, "username": u.username, "role": u.role},
+                   row=render_template("_user_row.html", u=u))
 
 
 @bp.route("/users/<int:uid>/delete", methods=["POST"])

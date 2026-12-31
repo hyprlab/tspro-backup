@@ -113,7 +113,8 @@ docker compose ps
 
 1. **Sign in** with the seed credentials. If the admin password is still the
    default `admin`, the console asks for a new one before anything else is
-   reachable.
+   reachable. Admins need two-factor sign-in, so have an authenticator app at
+   hand and save the recovery codes.
 2. **Settings**: end-to-end encryption is required by default. Optionally
    turn on Turnstile and encryption at rest, and set the default retention.
 3. **Sites > Add site**: name it. Copy the **API key** and the **private
@@ -204,6 +205,23 @@ A site created on 2.0 or later needs TS Pro 4.0 or newer from the start.
 > through a forced password change; and a site with end-to-end encryption
 > required but no key must have its keypair rotated before it can upload.
 
+## Locked out of two-factor sign-in
+
+Without the phone, sign in with one of the recovery codes in place of the
+code. Without those either, another admin can reset it in Settings > Users.
+If there is no other admin, reset it on the server:
+
+```bash
+docker compose exec -u app tspro-backup flask mfa-reset <username>
+```
+
+The password stays the same, and an admin sets two-factor up again at the next
+sign-in. The clock matters: codes are refused when the server's or the phone's
+is more than about 30 seconds off.
+
+Changing `TSPB_FERNET_KEY` or losing `data/secret.key` makes the stored
+two-factor secrets unreadable. Recovery codes still work then.
+
 ## Building from source
 
 To build the image locally instead of pulling it, uncomment `build: .` in
@@ -228,7 +246,7 @@ It serves on <http://localhost:8000> with plain-HTTP development cookies.
 | `TSPB_SECRET_KEY` | none, required | Flask session secret. |
 | `TSPB_SESSION_COOKIE_NAME` / `TSPB_REMEMBER_COOKIE_NAME` | `tspb_session_` / `tspb_remember_` plus a hash of the secret key | Cookie names. Each instance gets its own, so other apps on the same host can't overwrite them. |
 | `TSPB_PORT` | `8095` | Host port for the console (compose only). |
-| `TSPB_FERNET_KEY` | generated (`data/secret.key`) | Seed for encrypting stored secrets such as the Turnstile secret and restore tokens. |
+| `TSPB_FERNET_KEY` | generated (`data/secret.key`) | Seed for encrypting stored secrets such as the Turnstile secret, two-factor secrets and restore tokens. |
 | `TSPB_REST_PASSPHRASE` | generated (`data/rest.key`) | Encryption-at-rest passphrase. |
 | `TSPB_ADMIN_USERNAME` / `TSPB_ADMIN_PASSWORD` | `admin` / `admin` | Seed admin, first boot only. The default password forces a change at first sign-in. |
 | `TSPB_DATA_DIR` | `/data` | Where the database and archives live. |
@@ -238,7 +256,7 @@ It serves on <http://localhost:8000> with plain-HTTP development cookies.
 | `TSPB_LOGIN_MAX_FAILURES` | `5` | Failed sign-ins (per username or IP) before lockout; `0` turns it off. |
 | `TSPB_LOGIN_WINDOW_MINUTES` | `15` | The lockout's sliding window. |
 | `TSPB_MEM_LIMIT` | `2g` | Container memory limit (compose only). |
-| `TSPB_DEBUG` | `0` | `1` for plain-HTTP development cookies. |
+| `TSPB_DEBUG` | `0` | `1` for plain-HTTP development cookies and a first admin without required two-factor. |
 | `TSPB_RESTORE_ALLOW_PRIVATE` | `0` | `1` lets remote restore reach a TS Pro on a private, loopback or CGNAT address, such as one on the same LAN. Link-local addresses are refused even then. |
 | `TSPB_FLASK_DEBUG` | `0` | `1` for the Werkzeug debugger (loopback development only). |
 

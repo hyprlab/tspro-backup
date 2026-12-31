@@ -15,6 +15,7 @@
     ('profile', 'Profile', 'user', True),
     ('appearance', 'Appearance', 'sun', True),
     ('password', 'Password', 'key', True),
+    ('two-factor', 'Two-factor', 'shield-check', True),
   ]),
   ('Administration', [
     ('sign-in', 'Sign-in security', 'shield', False),
@@ -103,6 +104,11 @@
           </form>
         </section>
 
+        {# ── Two-factor (own) ───────────────────────────────────────── #}
+        <section class="settings-pane" data-pane="two-factor" role="tabpanel">
+          {% include "_mfa_card.html" %}
+        </section>
+
         {% if _admin %}
         <form class="ajax-form" data-endpoint="{{ url_for('main.settings') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -176,17 +182,7 @@
             <p class="card-lead"><strong>Admins</strong> have full access, these settings included. <strong>Users</strong> manage sites and backups, and their own password.</p>
             <div class="user-list" id="user-list" data-delete-url="{{ url_for('main.user_delete', uid=0) }}">
               {% for u in console_users %}
-              <div class="user-row" data-user-id="{{ u.id }}">
-                {{ avatar(u, mine=u.id == current_user.id) }}
-                <span class="user-row-text">
-                  <span class="user-row-name">{{ u.username }}</span>
-                  {% if u.id == current_user.id %}<span class="you-tag">You</span>{% endif %}
-                </span>
-                <span class="chip{{ ' chip-blue' if u.is_admin() }}">{{ u.role_label }}</span>
-                {% if u.id != current_user.id %}
-                <button type="button" class="icon-btn is-danger" data-del-user="{{ u.id }}" aria-label="Delete {{ u.username }}" data-tip="Delete">{{ icon('trash') }}</button>
-                {% else %}<span class="icon-btn is-plain" aria-hidden="true"></span>{% endif %}
-              </div>
+              {% include "_user_row.html" %}
               {% endfor %}
             </div>
           </div>
@@ -232,12 +228,3 @@
     </div>
   </div>
 </div>
-
-<template id="user-row-tpl">
-  <div class="user-row">
-    <span class="avatar" aria-hidden="true"></span>
-    <span class="user-row-text"><span class="user-row-name"></span></span>
-    <span class="chip"></span>
-    <button type="button" class="icon-btn is-danger" data-del-user data-tip="Delete">{{ icon('trash') }}</button>
-  </div>
-</template>

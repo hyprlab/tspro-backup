@@ -1,0 +1,61 @@
+{# Two-factor sign-in for one's own account, in Settings. One [data-panel]
+   shows at a time; account.js moves between them. #}
+{% set _state = current_user.mfa_state %}
+<div class="card mfa-card" id="mfa-card" data-mfa="{{ _state }}" data-my-mfa
+     data-begin-url="{{ url_for('mfa.begin') }}" data-enable-url="{{ url_for('mfa.enable') }}"
+     data-disable-url="{{ url_for('mfa.disable') }}" data-codes-url="{{ url_for('mfa.recovery_codes') }}">
+  <div class="card-head">{{ icon('shield-check') }}<h2>Two-factor authentication</h2>
+    <span class="chip chip-green" data-mfa-show="on">On</span>
+    <span class="chip chip-amber" data-mfa-show="pending">Setup required</span>
+    <span class="chip" data-mfa-show="off">Off</span>
+  </div>
+
+  <div data-panel="off pending"{% if _state == 'on' %} hidden{% endif %}>
+    <p class="card-lead">Asks for a code from an authenticator app when you sign in.</p>
+    <div class="form-actions is-start">
+      <button type="button" class="btn btn-primary" data-mfa-begin>Set up two-factor</button>
+      {% if not current_user.is_admin() %}<button type="button" class="btn" data-mfa-show="pending" data-mfa-ask="disable">Turn off</button>{% endif %}
+    </div>
+  </div>
+
+  <form class="mfa-setup" data-panel="setup" data-mfa-enable hidden>
+    <img class="mfa-qr" alt="QR code for your authenticator app">
+    <div class="mfa-steps">
+      <p>Scan this with your authenticator app, or enter the key by hand:</p>
+      <button type="button" class="code-val copyable mfa-secret" data-copy-target="mfa-secret" data-tip="Copy"><span id="mfa-secret"></span>{{ icon('copy') }}</button>
+      <label class="field"><span class="field-label">Code from the app</span>
+        <input class="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required></label>
+      <div class="form-actions is-start">
+        <button type="submit" class="btn btn-primary">Turn on</button>
+        <button type="button" class="btn" data-mfa-back>Cancel</button>
+      </div>
+    </div>
+  </form>
+
+  <div data-panel="on"{% if _state != 'on' %} hidden{% endif %}>
+    <p class="card-lead">Signing in asks for a code from your authenticator app. <span data-codes-left>{{ current_user.recovery_codes_left() }}</span> recovery codes left.</p>
+    <div class="form-actions is-start">
+      <button type="button" class="btn" data-mfa-ask="codes">New recovery codes</button>
+      {% if current_user.is_admin() %}<span class="card-foot-note muted small">Required for admins.</span>
+      {% else %}<button type="button" class="btn btn-danger-outline" data-mfa-ask="disable">Turn off</button>{% endif %}
+    </div>
+  </div>
+
+  <form class="form" data-panel="password" data-mfa-password hidden>
+    <label class="field"><span class="field-label" data-mfa-prompt></span>
+      <input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="form-actions is-start">
+      <button type="submit" class="btn btn-primary">Confirm</button>
+      <button type="button" class="btn" data-mfa-back>Cancel</button>
+    </div>
+  </form>
+
+  <div data-panel="codes" hidden>
+    <p class="card-lead"><strong>Save your recovery codes.</strong> Each works once if you lose your authenticator. They are not shown again.</p>
+    <ul class="mfa-codes"></ul>
+    <div class="form-actions is-start">
+      <button type="button" class="btn" data-copy="" data-mfa-copy>{{ icon('copy') }}<span data-copy-label>Copy codes</span></button>
+      <button type="button" class="btn btn-primary" data-mfa-back>Done</button>
+    </div>
+  </div>
+</div>

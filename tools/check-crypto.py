@@ -38,6 +38,7 @@ RULES = {
 ALLOWED = {
     ("app/crypto.py", "fernet"): (1, "reading values stored before 2.0"),
     ("app/restenc.py", "pbkdf2"): (1, "TSPENC01 at-rest layer, shared with TS Pro's exports"),
+    ("app/totp.py", "weak-hash"): (1, "RFC 6238 authenticator codes are HMAC-SHA1"),
     ("app/pubkey.py", "classical-kex"): (13, "half of the hybrid, and the legacy TSPEPK01 envelope"),
 }
 

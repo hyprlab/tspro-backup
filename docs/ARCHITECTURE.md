@@ -13,8 +13,23 @@ SQLite, served by gunicorn in one container. The blueprints:
 |---|---|---|
 | `auth` | `app/auth.py` | Console sign-in and sign-out, the forced password change, Cloudflare Turnstile |
 | `main` | `app/routes.py` | The web console: dashboard, sites, backups, remote restore, settings, accounts. Session cookies through Flask-Login |
+| `mfa` | `app/mfa.py` | Two-factor sign-in: the code after the password, setting it up, managing it in Settings |
 | `avatars` | `app/avatars.py` | Account photos: saving, removing and serving them |
 | `api` | `app/api.py` | `/api/v1`, the protocol TS Pro speaks. Authenticated by a per-site API key and CSRF-exempt, because it is stateless |
+
+## Two-factor sign-in
+
+The same as TS Pro's: time-based codes (`app/totp.py`, RFC 6238), with
+`mfa_required` saying an account must have it and `mfa_enabled` that it is set
+up. After the right password `auth.begin_sign_in()` keeps the account in the
+session for ten minutes, and only `auth.finish_sign_in()` starts the real one,
+after the code. The failure count is cleared there too, so knowing the
+password buys no extra guesses at the code.
+
+A secret being set up waits in the session encrypted, because Flask's session
+cookie is signed but readable, and each session gets its own. Only the session
+that finished the setup may go on without a code. The QR code is drawn on the
+server as SVG, so the secret passes through no script.
 
 ## Models
 
@@ -22,7 +37,8 @@ In `app/models.py`:
 
 - `AdminUser`: a console account, `admin` or `user`. Its photo is a small
   JPEG on the row. The browser crops and scales it, so the server has no image
-  library; it accepts only a JPEG of at most 512 by 512 pixels.
+  library; it accepts only a JPEG of at most 512 by 512 pixels. Its second
+  factor is in `app/second_factor.py`.
 - `Setting`: one row (id 1) with the Turnstile configuration, the
   encryption-at-rest switch and the default retention.
 - `Site`: one connected TS Pro install. The API key is stored as a SHA-256
@@ -61,7 +77,7 @@ Three separate layers, each with its own key:
 |---|---|---|---|
 | End-to-end | `app/pubkey.py` | The operator only | Anyone with the server or its storage |
 | At rest | `app/restenc.py` | The server | Someone with the storage volume but not the key |
-| Stored secrets | `app/crypto.py` | The server | Reading the Turnstile secret or restore tokens straight from the database |
+| Stored secrets | `app/crypto.py` | The server | Reading the Turnstile secret, two-factor secrets or restore tokens straight from the database |
 
 **End-to-end** is the real protection. Each site has a keypair, minted by
 `Site.issue_keypair()`; the private half is shown once and never stored.

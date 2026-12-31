@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Two-factor sign-in · TS Pro Backup{% endblock %}
+{% block body %}
+<div class="auth">
+  {% include "_auth_art.html" %}
+  <div class="auth-panel">
+    <form method="post" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="auth-form-head">
+        <img class="auth-logo" src="{{ url_for('static', filename='img/icon.png') }}" alt="">
+        <h1>Enter your code</h1>
+        <p>From your authenticator app. If you lost it, enter one of your recovery codes instead.</p>
+      </div>
+      <label class="field"><span class="field-label">Code <span class="req">*</span></span>
+        {# Six digits, or an XXXXX-XXXXX recovery code. #}
+        <input class="mfa-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="11" autofocus required></label>
+      <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+      <a class="auth-link" href="{{ url_for('auth.login') }}">Cancel</a>
+    </form>
+    <p class="auth-foot">TS Pro Backup · v{{ app_version }}</p>
+  </div>
+</div>
+{% include "_flashes.html" %}
+{% endblock %}

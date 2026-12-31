@@ -43,8 +43,8 @@ sites and browsing backups.
   site, for a corrupted database or a locked-out admin. It is off by default.
 - A console with a dashboard, sites, and a backup browser to download, delete
   or restore backups.
-- Sign-in lockout per username and per IP, a forced password change on first
-  sign-in, and optional Cloudflare Turnstile.
+- Two-factor sign-in with an authenticator app and recovery codes, required for
+  new admins; lockout per username and per IP; optional Cloudflare Turnstile.
 - Admin and user roles: users manage sites and backups but can't rotate keys,
   delete sites or change a site's encryption policy.
 - An HTTP API shaped like TS Pro's other backup targets, with chunked uploads

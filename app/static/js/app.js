@@ -217,7 +217,8 @@
         return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, j: j }; });
       });
   }
-  window.tspbSettings = { post: postForm, toast: showToast };
+  function hideToast() { toast.classList.remove('is-shown'); }
+  window.tspbSettings = { post: postForm, toast: showToast, hideToast: hideToast };
   sm.querySelectorAll('.ajax-form').forEach(function (form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -227,7 +228,7 @@
         if (res.ok) {
           showToast(res.j.message || 'Saved', 'success');
           if (form.hasAttribute('data-reset')) form.reset();
-          if (res.j.user) addUserRow(res.j.user);
+          if (res.j.row && list) { list.insertAdjacentHTML('beforeend', res.j.row); countUsers(); }
         } else {
           showToast((res.j && res.j.error) || 'Something went wrong. Please try again.', 'danger');
         }
@@ -238,23 +239,22 @@
   });
 
   var list = document.getElementById('user-list');
-  function addUserRow(u) {
-    var tpl = document.getElementById('user-row-tpl');
-    if (!list || !tpl) return;
-    var row = tpl.content.firstElementChild.cloneNode(true);
-    row.setAttribute('data-user-id', u.id);
-    row.querySelector('.avatar').textContent = (u.username || '?').charAt(0).toUpperCase();
-    row.querySelector('.user-row-name').textContent = u.username;
-    var chip = row.querySelector('.chip');
-    chip.textContent = u.role === 'admin' ? 'Admin' : 'User';
-    if (u.role === 'admin') chip.classList.add('chip-blue');
-    var del = row.querySelector('[data-del-user]');
-    del.setAttribute('data-del-user', u.id);
-    del.setAttribute('aria-label', 'Delete ' + u.username);
-    list.appendChild(row);
+  function countUsers() {
     var n = document.getElementById('user-count'); if (n) n.textContent = list.children.length + ' total';
   }
   if (list) {
+    // Require two-factor of an account, or clear it. The row shows the result.
+    list.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-mfa-action]');
+      if (!btn) return;
+      var ask = btn.getAttribute('data-ask');
+      if (ask && !window.confirm(ask)) return;
+      var fd = new FormData(); fd.append('action', btn.getAttribute('data-mfa-action'));
+      postForm(btn.parentNode.getAttribute('data-mfa-url'), fd).then(function (res) {
+        if (res.ok) btn.closest('.user-row').setAttribute('data-mfa', res.j.mfa);
+        else showToast((res.j && res.j.error) || 'Two-factor could not be changed.', 'danger');
+      }).catch(function () { showToast('Network error. Please try again.', 'danger'); });
+    });
     list.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-del-user]');
       if (!btn) return;
@@ -263,7 +263,7 @@
       postForm(list.getAttribute('data-delete-url').replace('/0/', '/' + id + '/')).then(function (res) {
         if (res.ok) {
           var row = list.querySelector('[data-user-id="' + id + '"]'); if (row) row.remove();
-          var n = document.getElementById('user-count'); if (n) n.textContent = list.children.length + ' total';
+          countUsers();
           showToast(res.j.message || 'User deleted', 'success');
         } else {
           showToast((res.j && res.j.error) || 'Could not delete the user.', 'danger');

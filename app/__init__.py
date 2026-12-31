@@ -134,10 +134,13 @@ def create_app():
     from .routes import bp as main_bp
     from .api import bp as api_bp
     from .avatars import bp as avatars_bp
+    from .mfa import bp as mfa_bp, mfa_reset_command
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(api_bp)
     app.register_blueprint(avatars_bp)
+    app.register_blueprint(mfa_bp)
+    app.cli.add_command(mfa_reset_command)
     # TS Pro instances authenticate with an API key, not a session cookie —
     # the API is stateless, so exempt it from form-CSRF entirely.
     csrf.exempt(api_bp)
@@ -153,7 +156,7 @@ def create_app():
         # AES-256-GCM, after copying the database once.
         reencrypt_legacy_secrets(app)
         Setting.get()  # ensure singleton exists
-        _seed_admin(app)
+        _seed_admin(app, secure_cookies)
         _flag_default_passwords(app)
 
     # The DB holds API-key hashes, settings and the encrypted Turnstile secret;
@@ -172,16 +175,7 @@ def create_app():
 
 @login_manager.user_loader
 def _load_user(user_id):
-    # IDs are "<pk>-<session_epoch>" (see AdminUser.get_id). A token whose epoch
-    # no longer matches the row was issued before a password change → reject it.
-    uid, _, epoch = str(user_id).partition("-")
-    try:
-        user = AdminUser.query.get(int(uid))
-    except (TypeError, ValueError):
-        return None
-    if user is None or epoch != str(user.session_epoch or 0):
-        return None
-    return user
+    return AdminUser.by_session_id(user_id)
 
 
 def _resolve_secret_key(data_dir):
@@ -256,12 +250,14 @@ def _register_security_headers(app, secure):
         return resp
 
 
-def _seed_admin(app):
+def _seed_admin(app, require_mfa):
     if AdminUser.query.first() is not None:
         return
     username = os.environ.get("TSPB_ADMIN_USERNAME", "admin")
     password = os.environ.get("TSPB_ADMIN_PASSWORD", "admin")
-    u = AdminUser(username=username, role="admin")
+    # Admins must have two-factor: the first sign-in sets it up. Not in local
+    # development (TSPB_DEBUG), as in TS Pro.
+    u = AdminUser(username=username, role="admin", mfa_required=require_mfa)
     u.set_password(password)
     db.session.add(u)
     try:
@@ -349,6 +345,10 @@ def _migrate_sqlite(db):
             add("admin_user", "session_epoch", "session_epoch INTEGER DEFAULT 0")
             add("admin_user", "avatar", "avatar BLOB")
             add("admin_user", "avatar_tag", "avatar_tag VARCHAR(12)")
+            add("admin_user", "mfa_required", "mfa_required BOOLEAN DEFAULT 0")
+            add("admin_user", "mfa_enabled", "mfa_enabled BOOLEAN DEFAULT 0")
+            add("admin_user", "mfa_secret_enc", "mfa_secret_enc BLOB")
+            add("admin_user", "mfa_recovery_codes_json", "mfa_recovery_codes_json TEXT")
         if "site" in existing:
             add("site", "require_e2ee", "require_e2ee BOOLEAN")
             add("site", "encrypt_at_rest", "encrypt_at_rest BOOLEAN")

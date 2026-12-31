@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Two-factor sign-in.** Signing in can ask for a code from an authenticator
+  app after the password, as in TS Pro. Set it up in Settings > Two-factor,
+  which also gives ten recovery codes that each work once.
+- New admin accounts, and the first admin of a new install, must have
+  two-factor and set it up at their first sign-in. Existing accounts stay as
+  they are until someone turns it on. An admin who has it can't turn it off.
+- In Settings > Users an admin can require two-factor of an account, or reset
+  it for someone who lost their phone. `flask mfa-reset` does the same from the
+  server when no admin can sign in.
 - **Account photo.** Settings > Profile sets a photo for your account, shown
   in the sidebar and in the list of users in place of the initial. The browser
   crops and shrinks it before sending it.

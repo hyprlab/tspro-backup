@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Set up two-factor · TS Pro Backup{% endblock %}
+{% block body %}
+<div class="auth">
+  {% include "_auth_art.html" %}
+  <div class="auth-panel">
+    {% if recovery_codes %}
+    <form method="post" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="finish">
+      <div class="auth-form-head">
+        <img class="auth-logo" src="{{ url_for('static', filename='img/icon.png') }}" alt="">
+        <h1>Save your recovery codes</h1>
+        <p>Two-factor authentication is on. Each code works once if you lose your authenticator. They are not shown again.</p>
+      </div>
+      <ul class="mfa-codes">{% for c in recovery_codes %}<li>{{ c }}</li>{% endfor %}</ul>
+      <button type="button" class="btn btn-block" data-copy="{{ recovery_codes | join('\n') }}">{{ icon('copy') }}<span data-copy-label>Copy codes</span></button>
+      <button type="submit" class="btn btn-primary btn-block">Continue</button>
+    </form>
+    {% else %}
+    <form method="post" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="enroll">
+      <div class="auth-form-head">
+        <img class="auth-logo" src="{{ url_for('static', filename='img/icon.png') }}" alt="">
+        <h1>Set up two-factor</h1>
+        <p>Scan this with an authenticator app, then enter the code it shows.{% if must_enroll %} Admin accounts need it.{% endif %}</p>
+      </div>
+      <img class="mfa-qr" src="{{ qr }}" alt="QR code for your authenticator app">
+      <div class="field"><span class="field-label">Or enter this key by hand</span>
+        <button type="button" class="code-val copyable mfa-secret" data-copy-target="mfa-secret"><span id="mfa-secret">{{ secret }}</span>{{ icon('copy') }}</button></div>
+      <label class="field"><span class="field-label">Code from the app <span class="req">*</span></span>
+        <input class="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" autofocus required></label>
+      <button type="submit" class="btn btn-primary btn-block">Turn on and sign in</button>
+      {% if must_enroll %}<a class="auth-link" href="{{ url_for('auth.login') }}">Cancel</a>{% endif %}
+    </form>
+    {% if not must_enroll %}
+    <form method="post" class="auth-after">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="skip">
+      <button type="submit" class="auth-link" data-no-busy>Skip for now</button>
+    </form>
+    {% endif %}
+    {% endif %}
+    <p class="auth-foot">TS Pro Backup · v{{ app_version }}</p>
+  </div>
+</div>
+{% include "_flashes.html" %}
+{% endblock %}

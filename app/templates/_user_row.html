@@ -1,0 +1,25 @@
+{# One account in Settings > Users: `u`. data-mfa is on, pending or off, and
+   shows the chip and the button marked for it (data-mfa-show, app.css). #}
+{% from "_avatar.html" import avatar %}
+{% set _me = u.id == current_user.id %}
+<div class="user-row" data-user-id="{{ u.id }}" data-mfa="{{ u.mfa_state }}"{% if _me %} data-my-mfa{% endif %}>
+  {{ avatar(u, mine=_me) }}
+  <span class="user-row-text">
+    <span class="user-row-name">{{ u.username }}</span>
+    {% if _me %}<span class="you-tag">You</span>{% endif %}
+    <span class="chip chip-green" data-mfa-show="on">2FA</span>
+    <span class="chip chip-amber" data-mfa-show="pending">2FA pending</span>
+  </span>
+  <span class="chip{{ ' chip-blue' if u.is_admin() }}">{{ u.role_label }}</span>
+  {% if not _me %}
+  <span class="user-row-mfa" data-mfa-url="{{ url_for('mfa.user_mfa', uid=u.id) }}">
+    <button type="button" class="icon-btn" data-mfa-show="off" data-mfa-action="require" aria-label="Require two-factor for {{ u.username }}" data-tip="Require two-factor">{{ icon('shield-check') }}</button>
+    {% if u.is_admin() %}
+    <button type="button" class="icon-btn is-danger" data-mfa-show="on" data-mfa-action="clear" data-ask="Reset two-factor for {{ u.username }}? They set it up again at their next sign-in." aria-label="Reset two-factor for {{ u.username }}" data-tip="Reset two-factor">{{ icon('shield-off') }}</button>
+    {% else %}
+    <button type="button" class="icon-btn is-danger" data-mfa-show="on pending" data-mfa-action="clear" data-ask="Turn off two-factor for {{ u.username }}? They will sign in with their password alone." aria-label="Turn off two-factor for {{ u.username }}" data-tip="Turn off two-factor">{{ icon('shield-off') }}</button>
+    {% endif %}
+  </span>
+  <button type="button" class="icon-btn is-danger" data-del-user="{{ u.id }}" aria-label="Delete {{ u.username }}" data-tip="Delete">{{ icon('trash') }}</button>
+  {% else %}<span class="user-row-mfa"></span><span class="icon-btn is-plain" aria-hidden="true"></span>{% endif %}
+</div>

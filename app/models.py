@@ -24,6 +24,8 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .second_factor import SecondFactor
+
 db = SQLAlchemy()
 
 # Backup scopes. ``full`` is a whole-site export (DB + uploads + keys);
@@ -37,7 +39,7 @@ SCOPE_LABELS = {SCOPE_FULL: "Whole site", SCOPE_FRONTEND: "Frontend only"}
 API_KEY_PREFIX = "tspb_"
 
 
-class AdminUser(UserMixin, db.Model):
+class AdminUser(SecondFactor, UserMixin, db.Model):
     __tablename__ = "admin_user"
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
@@ -77,6 +79,19 @@ class AdminUser(UserMixin, db.Model):
         # Flask-Login stores this in the session + remember cookie; the epoch
         # suffix lets _load_user reject tokens issued before a password change.
         return f"{self.id}-{self.session_epoch or 0}"
+
+    @classmethod
+    def by_session_id(cls, value):
+        """The account a ``get_id()`` value names. None once its epoch no
+        longer matches: it was issued before a password change."""
+        uid, _, epoch = str(value).partition("-")
+        try:
+            user = db.session.get(cls, int(uid))
+        except (TypeError, ValueError):
+            return None
+        if user is None or epoch != str(user.session_epoch or 0):
+            return None
+        return user
 
     def is_admin(self):
         return self.role == "admin"

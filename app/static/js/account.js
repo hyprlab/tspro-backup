@@ -1,5 +1,5 @@
-/* The signed-in person's own account in Settings: their photo. Loaded after
-   app.js, which provides window.tspbSettings (post and toast). */
+/* The signed-in person's own account in Settings: their photo and two-factor
+   sign-in. Loaded after app.js, which provides window.tspbSettings (post, toast, hideToast). */
 (function () {
   'use strict';
   var S = window.tspbSettings;
@@ -65,4 +65,76 @@
       }, function () { S.toast(NETWORK, 'danger'); });
     });
   }
+
+  /* ── Two-factor ──────────────────────────────────────────────────
+     The card's panels: off or on, then setup, the password question and
+     the recovery codes. data-mfa on the card is the account's state. */
+  var card = document.getElementById('mfa-card');
+  if (!card) return;
+  var $ = function (sel) { return card.querySelector(sel); };
+  var asked = null;   // what the password is for: 'disable' or 'codes'
+  function show(name) {
+    card.querySelectorAll('[data-panel]').forEach(function (p) {
+      p.hidden = p.getAttribute('data-panel').split(' ').indexOf(name) < 0;
+    });
+    card.querySelectorAll('form').forEach(function (f) { f.reset(); });
+  }
+  function showState() { show(card.getAttribute('data-mfa')); }
+  // This card, and the person's own row in the list of users.
+  function setState(state) {
+    document.querySelectorAll('[data-my-mfa]').forEach(function (el) { el.setAttribute('data-mfa', state); });
+  }
+  function showCodes(codes) {
+    var ul = $('.mfa-codes');
+    ul.textContent = '';
+    codes.forEach(function (c) { var li = document.createElement('li'); li.textContent = c; ul.appendChild(li); });
+    $('[data-mfa-copy]').setAttribute('data-copy', codes.join('\n'));
+    $('[data-codes-left]').textContent = codes.length;
+    show('codes');
+  }
+  function send(btn, url, body, done) {
+    btn.classList.add('is-busy');
+    S.post(card.getAttribute(url), body).then(function (res) {
+      if (res.ok) { S.hideToast(); done(res.j); }   // an earlier try's error
+      else S.toast(res.j.error || 'Something went wrong. Please try again.', 'danger');
+    }, function () { S.toast(NETWORK, 'danger'); }).then(function () { btn.classList.remove('is-busy'); });
+  }
+  $('[data-mfa-begin]').addEventListener('click', function () {
+    send(this, 'data-begin-url', null, function (j) {
+      $('.mfa-qr').src = j.qr;
+      document.getElementById('mfa-secret').textContent = j.secret;
+      show('setup');
+      $('[name=code]').focus();
+    });
+  });
+  $('[data-mfa-enable]').addEventListener('submit', function (e) {
+    e.preventDefault();
+    send(this.querySelector('[type=submit]'), 'data-enable-url', new FormData(this), function (j) {
+      setState(j.mfa);
+      showCodes(j.recovery_codes);
+    });
+  });
+  card.querySelectorAll('[data-mfa-ask]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      asked = b.getAttribute('data-mfa-ask');
+      $('[data-mfa-prompt]').textContent = asked === 'codes'
+        ? 'Your password, to replace your recovery codes' : 'Your password, to turn two-factor off';
+      show('password');
+      $('[name=password]').focus();
+    });
+  });
+  $('[data-mfa-password]').addEventListener('submit', function (e) {
+    e.preventDefault();
+    send(this.querySelector('[type=submit]'), 'data-' + asked + '-url', new FormData(this), function (j) {
+      setState(j.mfa);
+      if (j.recovery_codes) showCodes(j.recovery_codes); else showState();
+    });
+  });
+  card.querySelectorAll('[data-mfa-back]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $('.mfa-codes').textContent = '';
+      $('[data-mfa-copy]').setAttribute('data-copy', '');
+      showState();
+    });
+  });
 })();

@@ -6,11 +6,12 @@ Settings, the login form renders the widget and the POST handler verifies
 the token server-side against Cloudflare before checking credentials —
 failing closed on any verification error, mirroring TS Pro's behaviour.
 """
+import time
 from datetime import datetime
 from urllib.parse import urljoin, urlparse
 
 from flask import (Blueprint, current_app, flash, redirect, render_template,
-                   request, url_for)
+                   request, session, url_for)
 from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -21,6 +22,11 @@ from .models import AdminUser, Setting, db
 bp = Blueprint("auth", __name__)
 
 TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+
+# Session keys (app/mfa.py): who has given the right password and still has a
+# step to go, and the encrypted two-factor secret being set up.
+PENDING = "mfa_pending"
+SETUP_SECRET = "mfa_setup_secret"
 
 # A throwaway hash, computed once. When the submitted username doesn't
 # exist we still run a password verification against this so a missing
@@ -60,6 +66,43 @@ def _verify_turnstile(settings, token, remote_ip):
     return False, "Security check failed. Please try again."
 
 
+def refuse_locked(username, ip, template):
+    """The answer for a locked-out client, or None. Generic message: it fires
+    on any submitted username, so it leaks nothing about which accounts exist."""
+    locked, retry_after = loginguard.check_locked(username, ip)
+    if not locked:
+        return None
+    mins = max(1, round(retry_after / 60))
+    current_app.logger.warning("login locked out username=%r ip=%s", username, ip)
+    flash(f"Too many failed sign-in attempts. Please wait about "
+          f"{mins} minute{'s' if mins != 1 else ''} and try again.", "danger")
+    return render_template(template), 429
+
+
+def begin_sign_in(user, nxt, remember):
+    """Where someone goes who has shown they have the password: into the
+    console, or to their second factor or its setup first. The failure count
+    stays until then, so a stolen password can't clear the lockout."""
+    if user.mfa_state == "off":
+        return finish_sign_in(user, nxt, remember)
+    session.pop(SETUP_SECRET, None)  # one left from someone else's visit
+    session[PENDING] = {"user": user.get_id(), "ts": time.time(),
+                        "next": nxt if _is_safe_next(nxt) else None,
+                        "remember": bool(remember)}
+    return redirect(url_for("mfa.challenge" if user.mfa_active() else "mfa.setup"))
+
+
+def finish_sign_in(user, nxt, remember):
+    """Start the real session, once every step is done."""
+    session.pop(PENDING, None)
+    session.pop(SETUP_SECRET, None)
+    loginguard.clear(user.username, request.remote_addr)
+    login_user(user, remember=bool(remember))
+    user.last_login_at = datetime.utcnow()
+    db.session.commit()
+    return redirect(nxt if _is_safe_next(nxt) else url_for("main.dashboard"))
+
+
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
@@ -83,18 +126,10 @@ def login():
                 flash(err, "danger")
                 return render_template("login.html")
 
-        # Lockout check: a locked client is refused before the password is even
-        # checked. Generic message: it fires on any submitted username, so it
-        # leaks nothing about which accounts exist.
-        locked, retry_after = loginguard.check_locked(username, ip)
-        if locked:
-            mins = max(1, round(retry_after / 60))
-            current_app.logger.warning(
-                "login locked out username=%r ip=%s", username, ip)
-            flash(f"Too many failed sign-in attempts. Please wait about "
-                  f"{mins} minute{'s' if mins != 1 else ''} and try again.",
-                  "danger")
-            return render_template("login.html"), 429
+        # A locked client is refused before the password is even checked.
+        refused = refuse_locked(username, ip, "login.html")
+        if refused:
+            return refused
 
         user = AdminUser.query.filter_by(username=username).first()
         # Always run a hash verification — against the real hash if the user
@@ -107,12 +142,7 @@ def login():
             credentials_ok = False
 
         if user is not None and credentials_ok:
-            loginguard.clear(username, ip)
-            login_user(user, remember=bool(request.form.get("remember")))
-            user.last_login_at = datetime.utcnow()
-            db.session.commit()
-            nxt = request.args.get("next")
-            return redirect(nxt if _is_safe_next(nxt) else url_for("main.dashboard"))
+            return begin_sign_in(user, request.args.get("next"), request.form.get("remember"))
 
         loginguard.record_failure(username, ip)
         current_app.logger.info(
