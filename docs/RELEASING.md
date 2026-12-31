@@ -139,9 +139,11 @@ can't sign anyone in, or can't accept backups.
 
 ## The Releases page
 
-A trim policy (keeping only the newest release of each `X.Y` line plus the
-current beta) has not been agreed for this project. Ask the maintainer the
-first time a release would supersede another, before deleting anything.
+The page keeps only the newest release of each `X.Y` line and the current
+beta. Once a new release is live and `releases/latest` points at it, save the
+one it replaces (its JSON and tag) under `temp/release-archive`, delete it with
+`gh release delete vX.Y.Z --cleanup-tag`, then run
+`tools/check-release-links.sh --fix`, which repairs links that named its tag.
 Docker image tags are never deleted: someone may have pinned one.
 
 ## Docker images
