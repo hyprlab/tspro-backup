@@ -59,11 +59,16 @@
           <span class="theme-icon-light">{{ icon('sun') }}</span><span class="theme-icon-dark">{{ icon('moon') }}</span>
         </button>
         <button type="button" class="user-card-btn" data-open-settings data-tip="Settings" aria-label="Settings">{{ icon('settings') }}</button>
-        <form action="{{ url_for('auth.logout') }}" method="post">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="user-card-btn" data-tip="Sign out" aria-label="Sign out" data-no-busy>{{ icon('logout') }}</button>
-        </form>
+        <button type="button" class="user-card-btn" popovertarget="signout-ask" data-tip="Sign out" aria-label="Sign out">{{ icon('logout') }}</button>
       </div>
+      {# Sign out asks first, just above the card (TS Pro's). The browser
+         closes it on Escape or a click elsewhere. #}
+      <form class="signout-ask" id="signout-ask" popover role="dialog" aria-labelledby="signout-ask-title" action="{{ url_for('auth.logout') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p id="signout-ask-title">Sign out of TS Pro Backup?</p>
+        <button type="button" class="btn btn-sm" popovertarget="signout-ask" popovertargetaction="hide">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary" data-no-busy>Sign out</button>
+      </form>
     </div>
   </aside>
   <div class="sidebar-scrim" aria-hidden="true"></div>
